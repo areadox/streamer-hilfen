@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
+<script src="../twitch/direkt.js"></script>
 <title>Shoutout-Overlay (Streamer.bot)</title>
 <!--
   Shoutout-Overlay für OBS (Browserquelle) + Streamer.bot
@@ -92,7 +93,7 @@ const CONFIG = {
   soundOrdner: "sounds/",                // Ordner neben dieser Datei
   lautstaerke: 0.8,                      // 0.0 – 1.0
   mindestDauer: 4,                       // Sekunden – Karte bleibt mind. so lange, auch bei kurzem Sound
-  szene: "Game",                       // Name deiner Gaming-Szene in OBS (genau so geschrieben!)
+  szene: window.HILFEN ? "" : "Game",    // Name deiner Gaming-Szene in OBS (genau so geschrieben!), leer = wo die Quelle liegt
   aktion: "Shoutout",                    // Name der Action in Streamer.bot (für Chat + Twitch-Shoutout)
 };
 const p = new URLSearchParams(location.search);
@@ -305,7 +306,8 @@ document.getElementById("buehne").style.padding = "60px 0";
 /* ======================= Szenen-Erkennung in OBS ====================== */
 // Szene kommt aus ?szene=… oder aus einstellungen.json neben dieser Datei
 // (die schreibt der Streambot-Server über Overlays → Shoutout → Einstellungen).
-let aktuelleSzene = null, quelleAktiv = false;
+// OBS meldet nur Änderungen. Nach einem Neuladen gilt der letzte Stand, ganz am Anfang „auf Sendung“.
+let aktuelleSzene = null, quelleAktiv = sessionStorage.getItem("quelleAktiv") !== "0";
 function pruefeSzene() {
   if (!window.obsstudio) return;
   if (CONFIG.szene && aktuelleSzene !== null) setzeAktiv(aktuelleSzene === CONFIG.szene);
@@ -319,7 +321,8 @@ if (window.obsstudio) {
   } catch (e) {}
   window.addEventListener("obsSceneChanged", e => { aktuelleSzene = e.detail.name; pruefeSzene(); });
   // Fallback ohne Berechtigung (oder ohne Szene): Quelle ist aktiv, wenn ihre Szene auf Sendung ist
-  window.addEventListener("obsSourceActiveChanged", e => { quelleAktiv = e.detail.active; pruefeSzene(); });
+  window.addEventListener("obsSourceActiveChanged", e => { quelleAktiv = e.detail.active; sessionStorage.setItem("quelleAktiv", quelleAktiv ? "1" : "0"); pruefeSzene(); });
+  pruefeSzene();
   setTimeout(() => {
     if (CONFIG.szene && aktuelleSzene === null && debug) status("Szene nicht lesbar – Seitenberechtigungen prüfen");
   }, 1500);

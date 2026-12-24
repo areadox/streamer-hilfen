@@ -7,6 +7,8 @@ Zeigt den Chat von Twitch, YouTube und Kick in einem gemeinsamen Fenster, mit Em
 | `chat.html` | das Overlay (OBS-Browserquelle 1920 × 1080) |
 | `einstellungen.json` | Position, Größe, Aussehen, was gezeigt wird |
 
+> **Ohne Server:** Chat läuft auch allein in OBS, nur mit einer Twitch-Anmeldung. Das [Dock der Streamer-Hilfen](../README.md#ohne-zusatzprogramm-loslegen) einrichten, dort bei *Chat* die Adresse kopieren, testen und einstellen. Gezeigt wird dann nur der Twitch-Chat. Der Rest dieser Anleitung beschreibt den Betrieb mit dem Streambot-Server.
+
 ## Streambot-Server
 
 1. Im Tab **Overlays** bei *Chat* auf **Installieren** klicken.
