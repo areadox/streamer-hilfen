@@ -1,5 +1,7 @@
 # Streamer-Hilfen
 
+🇩🇪 Deutsch · [🇬🇧 English](README.en.md)
+
 Kleine Helfer für Twitch-Streams mit OBS und dem Streambot-Server von [Areadox Gaming](https://areadox.de). Alles ist kostenlos und quelloffen.
 
 | Ordner | Was es macht |
