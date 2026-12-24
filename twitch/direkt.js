@@ -1,13 +1,16 @@
 // Verbindet die Overlays direkt mit Twitch, ohne Streamer.bot und ohne Server.
 //
-// Die Overlays sprechen das WebSocket-Protokoll von Streamer.bot. Ohne ?host=… in der Adresse ersetzt
-// dieses Skript die Verbindung durch eine eigene Gegenstelle im Browser:
+// Gilt für heruntergeladene Overlays, die in OBS mit ihrer file:///-Adresse eingetragen sind. Die Overlays
+// sprechen das WebSocket-Protokoll von Streamer.bot; dieses Skript ersetzt die Verbindung durch eine eigene
+// Gegenstelle im Browser:
 //   - Eine einzige offene Seite hält die Verbindung zu Twitch (EventSub) und verteilt die Ereignisse
 //     über einen BroadcastChannel an alle anderen. Twitch erlaubt nur drei Verbindungen pro Konto.
 //   - Was sonst Actions erledigen (Shoutout, VIP-Begrüßung, Chatnachrichten, Speichern), steht unten.
-//   - Gespeicherte Dateien liegen im Browserspeicher von OBS; sw.js liefert sie unter ihrer Adresse aus.
+//   - Eine Seite darf nicht in ihren Ordner schreiben. Einstellungen, Bilder und Sounds liegen deshalb im
+//     Browserspeicher von OBS und gehen den mitgelieferten Dateien vor.
 //
-// Mit ?host=…&port=… reden die Overlays wie bisher mit Streamer.bot oder dem Simulat-Streamer.
+// Mit ?host=…&port=…, über einen Server oder mit dem Häkchen „Lokale Datei“ reden die Overlays wie bisher
+// mit Streamer.bot oder dem Simulat-Streamer.
 // Copyright (C) 2026 areadox – GPL-3.0-or-later
 (() => {
   'use strict';
@@ -21,8 +24,24 @@
   const p = new URLSearchParams(location.search);
   const BASIS = new URL('..', document.currentScript.src).href;       // Adresse des ganzen Pakets
   const PFAD = location.href.split(/[?#]/)[0].slice(BASIS.length);     // z. B. alert-overlay/follow-alert.html
-  if (!location.protocol.startsWith('http') || !window.isSecureContext) return;
   if (['host', 'port', 'endpoint', 'sb'].some(k => p.has(k))) return;
+  if (location.host === 'absolute') return hinweisLokaleDatei();
+  if (location.protocol !== 'file:') return;
+
+  // „Lokale Datei“ in OBS öffnet die Seite unter http://absolute/. Dort gibt es weder Sperren noch den Speicher
+  // des Docks. Das geht nur mit Streamer.bot; wer das nie benutzt hat, bekommt gesagt, was zu ändern ist.
+  function hinweisLokaleDatei() {
+    const k = 'hilfen-streamerbot', Echt = window.WebSocket;
+    window.WebSocket = class extends Echt { constructor(...a) { super(...a); this.addEventListener('open', () => localStorage.setItem(k, '1')); } };
+    setTimeout(() => {
+      if (localStorage.getItem(k)) return;
+      const d = document.createElement('div');
+      d.style.cssText = 'position:fixed;left:40px;top:40px;max-width:1100px;padding:24px 30px;background:#14161d;color:#fff;border:3px solid #5cd6ff;border-radius:10px;font:26px/1.4 "Segoe UI",sans-serif;z-index:99999';
+      d.textContent = 'In den Eigenschaften dieser Quelle das Häkchen bei „Lokale Datei“ entfernen und als URL die Adresse eintragen, die du im Dock „Streamer-Hilfen“ bei „Adresse kopieren“ bekommst.';
+      document.body.append(d);
+      setTimeout(() => d.remove(), 30000);
+    }, 5000);
+  }
 
   const EinWebSocket = window.WebSocket;
   const VORSCHAU = p.get('vorschau') === '1' || p.get('test') !== null;
@@ -35,47 +54,73 @@
   // Gleiche Pfade wie im Repo, z. B. alert-overlay/sounds/follow.mp3
   const TYP = { json: 'application/json', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp',
     mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg' };
-  const adresse = pfad => BASIS + pfad.split('/').map(encodeURIComponent).join('/');
+  // Der Cache nimmt nur https-Adressen als Schlüssel. Die hier wird nie abgerufen und hängt nicht vom Ordner ab,
+  // deshalb überstehen die Einstellungen auch eine neue Version an einem anderen Platz.
+  const LAGER = 'https://streamer-hilfen.invalid/';
+  const adresse = pfad => LAGER + pfad.split('/').map(encodeURIComponent).join('/');
   const lager = () => caches.open('hilfen-dateien');
+  const vorgaben = window.HILFEN_VORGABEN || {};     // die mitgelieferten JSON-Dateien, siehe vorgaben.js
+  const blobs = new Map();                           // Pfad -> blob:-Adresse der gespeicherten Fassung
+  async function merkeDatei(pfad) {
+    const alt = blobs.get(pfad), r = await (await lager()).match(adresse(pfad));
+    if (r) blobs.set(pfad, URL.createObjectURL(await r.blob())); else blobs.delete(pfad);
+    if (alt) setTimeout(() => URL.revokeObjectURL(alt), 60000);
+  }
+  const bereit = lager().then(l => l.keys()).then(alle => Promise.all(alle.map(r => merkeDatei(decodeURIComponent(r.url.slice(LAGER.length))))))
+    .catch(e => console.warn('[Hilfen] Speicher:', e));
+  const geaendert = async pfad => { await merkeDatei(pfad); sende({ art: 'datei', pfad }); };
   const dateien = {
     async schreiben(pfad, inhalt) {
       const typ = TYP[pfad.split('.').pop().toLowerCase()] || 'application/octet-stream';
-      const blob = new Blob([inhalt], { type: typ });
-      await (await lager()).put(adresse(pfad), new Response(blob, { headers: { 'Content-Type': typ, 'Content-Length': String(blob.size) } }));
+      await (await lager()).put(adresse(pfad), new Response(new Blob([inhalt], { type: typ }), { headers: { 'Content-Type': typ } }));
+      await geaendert(pfad);
     },
     // gespeicherte Fassung, sonst die mitgelieferte
     async text(pfad) {
-      const r = await (await lager()).match(adresse(pfad)) || await fetch(adresse(pfad), { cache: 'no-store' });
-      return r.ok ? r.text() : null;
+      const r = await (await lager()).match(adresse(pfad));
+      return r ? r.text() : pfad in vorgaben ? JSON.stringify(vorgaben[pfad], null, 2) : null;
     },
     async json(pfad, std) { try { return JSON.parse(await this.text(pfad)) ?? std; } catch { return std; } },
     async liste(ordner) {
       const vorn = adresse(ordner) + '/';
       return (await (await lager()).keys()).map(r => r.url).filter(u => u.startsWith(vorn)).map(u => decodeURIComponent(u.slice(vorn.length))).sort();
     },
-    async loeschen(pfad) { await (await lager()).delete(adresse(pfad)); },
+    async loeschen(pfad) { await (await lager()).delete(adresse(pfad)); await geaendert(pfad); },
   };
 
-  // Der Service Worker liefert die gespeicherten Dateien aus. Beim allerersten Laden (und nach „Cache
-  // aktualisieren“ in OBS) ist er für die Seite noch nicht zuständig, dann einmal neu laden.
-  let wirdNeuGeladen = false;
-  function zusteller() {
-    const sw = navigator.serviceWorker;
-    if (!sw) return;
-    const anmelden = sw.register(BASIS + 'sw.js', { scope: BASIS }).catch(e => console.warn('[Hilfen] Service Worker:', e.message));
-    if (sw.controller || !PFAD.includes('-overlay/')) return;
-    const k = 'hilfen-neu-geladen:' + PFAD;
-    if (Date.now() - Number(sessionStorage.getItem(k) || 0) < 20000) return;
-    sessionStorage.setItem(k, String(Date.now()));
-    wirdNeuGeladen = true;
-    anmelden.then(r => r && sw.ready).then(() => location.reload());
+  // Die Overlays laden ihre Dateien wie gewohnt über relative Adressen. fetch() ist bei file:/// gesperrt und
+  // Bilder und Sounds sollen aus dem Speicher kommen, deshalb wird beides hier umgeleitet.
+  function pfadVon(url) {
+    try { const u = new URL(url, document.baseURI).href.split(/[?#]/)[0]; return u.startsWith(BASIS) ? decodeURIComponent(u.slice(BASIS.length)) : null; } catch { return null; }
   }
+  const gespeichert = url => blobs.get(pfadVon(url)) || url;
+  const echtesFetch = window.fetch.bind(window);
+  window.fetch = async (ziel, opt) => {
+    const pfad = pfadVon(ziel instanceof Request ? ziel.url : ziel);
+    if (pfad === null) return echtesFetch(ziel, opt);
+    const text = await dateien.text(pfad);
+    return new Response(text, { status: text === null ? 404 : 200, headers: { 'Content-Type': 'application/json' } });
+  };
+  for (const Art of [HTMLImageElement, HTMLMediaElement]) {
+    const src = Object.getOwnPropertyDescriptor(Art.prototype, 'src');
+    Object.defineProperty(Art.prototype, 'src', { ...src, set(url) { src.set.call(this, gespeichert(url)); } });
+  }
+  const EinAudio = window.Audio;
+  window.Audio = function (url) { return url === undefined ? new EinAudio() : new EinAudio(gespeichert(url)); };
+  window.Audio.prototype = EinAudio.prototype;
+  // per innerHTML eingefügte Bilder und Player (Einstellseiten)
+  new MutationObserver(liste => {
+    for (const m of liste) for (const n of m.addedNodes) if (n.nodeType === 1)
+      for (const e of [n, ...n.querySelectorAll('img[src],audio[src]')])
+        if (/^(IMG|AUDIO)$/.test(e.tagName) && blobs.has(pfadVon(e.getAttribute('src')))) e.src = e.getAttribute('src');
+  }).observe(document, { childList: true, subtree: true });
 
   /* ===================== Austausch zwischen den Seiten ===================== */
   const kanal = new BroadcastChannel('hilfen');
   const steckdosen = new Set();      // offene Verbindungen dieser Seite
   const zuhoerer = new Set();        // Aufgaben dieser Seite
   function verteile(m) {
+    if (m.art === 'datei') return;
     if (m.art === 'ereignis') {
       for (const s of steckdosen) s.ereignis(m.quelle, m.typ, m.daten);
       for (const z of zuhoerer) Promise.resolve(z(m)).catch(e => console.warn('[Hilfen]', e));
@@ -85,61 +130,88 @@
     for (const f of beobachter) f(m);
   }
   const beobachter = new Set();
-  kanal.onmessage = e => verteile(e.data);
+  kanal.onmessage = e => { if (e.data.art === 'datei') merkeDatei(e.data.pfad); verteile(e.data); };
   function sende(m) { kanal.postMessage(m); verteile(m); }
   const ereignis = (typ, daten) => sende({ art: 'ereignis', quelle: 'Twitch', typ, daten });
   const rundruf = daten => sende({ art: 'ereignis', quelle: 'General', typ: 'Custom', daten });
 
   /* ===================== Twitch: Anmeldung und Abfragen ===================== */
   const konto = () => { const k = lies('hilfen-twitch', null); return k && !k.ungueltig ? k : null; };
-  function anmeldeAdresse() {
-    const state = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
-    localStorage.setItem('hilfen-anmeldung', state);
-    return 'https://id.twitch.tv/oauth2/authorize?' + new URLSearchParams({
-      response_type: 'token', client_id: CLIENT_ID, redirect_uri: BASIS, scope: RECHTE.join(' '), state, force_verify: 'true' });
+  async function anfrage(weg, felder) {
+    const r = await fetch('https://id.twitch.tv/oauth2/' + weg, { method: 'POST', body: new URLSearchParams(Object.assign({ client_id: CLIENT_ID }, felder)) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(d.message || 'Twitch antwortet nicht (' + r.status + ')'), { status: r.status });
+    return d;
   }
+  const alsKonto = d => ({ token: d.access_token, erneuern: d.refresh_token, ablauf: Date.now() + d.expires_in * 1000 });
+  // Anmeldung mit Gerätecode: Twitch gibt einen Code aus, der im normalen Browser oder am Handy bestätigt wird.
+  // Dafür braucht es weder eine eigene Webseite noch ein Client-Secret.
+  let anmeldung = 0;
+  async function anmelden(zeigeCode) {
+    const nr = ++anmeldung, d = await anfrage('device', { scopes: RECHTE.join(' ') }), ende = Date.now() + d.expires_in * 1000;
+    zeigeCode({ code: d.user_code, adresse: d.verification_uri });
+    let takt = (d.interval || 5) * 1000;
+    while (Date.now() < ende) {
+      await warte(takt);
+      if (nr !== anmeldung) return null;      // abgebrochen oder neu begonnen
+      let t;
+      try { t = await anfrage('token', { scopes: RECHTE.join(' '), device_code: d.device_code, grant_type: 'urn:ietf:params:oauth:grant-type:device_code' }); }
+      catch (e) {
+        if (/slow.?down/i.test(e.message)) takt += 5000;
+        else if (e.status === 400 && !/pending/i.test(e.message)) throw new Error('Twitch: ' + e.message);
+        continue;                             // noch nicht bestätigt oder Twitch kurz nicht erreichbar
+      }
+      const v = await pruefe(t.access_token);
+      if (!v) throw new Error('Twitch hat die Anmeldung nicht bestätigt, bitte noch einmal versuchen.');
+      if (nr !== anmeldung) return null;
+      merke('hilfen-twitch', Object.assign(alsKonto(t), { id: v.user_id, login: v.login, seit: Date.now() }));
+      sende({ art: 'neuladen' });
+      return v.login;
+    }
+    throw new Error('Der Code ist abgelaufen, bitte noch einmal versuchen.');
+  }
+  const abbrechen = () => { anmeldung++; };
+  // Das Token gilt rund vier Stunden. Der Schlüssel zum Erneuern gilt nur einmal, deshalb darf das immer nur eine Seite tun.
+  const erneuere = altesToken => navigator.locks.request('hilfen-erneuern', async () => {
+    let k = konto();
+    if (!k || k.token !== altesToken) return !!k;      // hat schon jemand erledigt
+    try { merke('hilfen-twitch', Object.assign({}, k, alsKonto(await anfrage('token', { grant_type: 'refresh_token', refresh_token: k.erneuern })))); return true; }
+    catch (e) {
+      if (![400, 401, 403].includes(e.status)) throw e;
+      await warte(1500);                                // localStorage anderer Seiten kommt leicht verzögert an
+      k = konto();
+      if (k && k.token !== altesToken) return true;
+      abgelaufen(e.message);
+      return false;
+    }
+  });
   async function pruefe(token) {
     const r = await fetch('https://id.twitch.tv/oauth2/validate', { headers: { Authorization: 'OAuth ' + token } });
     if (r.status === 401) return null;
     if (!r.ok) throw new Error('Twitch antwortet nicht (' + r.status + ')');
     return r.json();
   }
-  // Rückkehr von Twitch: das Token steht hinter dem # in der Adresse
-  async function anmeldungAbholen() {
-    const h = new URLSearchParams(location.hash.slice(1)), q = new URLSearchParams(location.search);
-    const token = h.get('access_token'), fehler = q.get('error_description') || q.get('error');
-    if (!token && !fehler) return null;
-    history.replaceState(null, '', BASIS);
-    const state = localStorage.getItem('hilfen-anmeldung');
-    localStorage.removeItem('hilfen-anmeldung');
-    if (fehler) throw new Error('Twitch: ' + fehler);
-    if (!state || h.get('state') !== state) throw new Error('Die Anmeldung passt nicht zu diesem Fenster, bitte noch einmal versuchen.');
-    const v = await pruefe(token);
-    if (!v || v.client_id !== CLIENT_ID) throw new Error('Twitch hat die Anmeldung nicht bestätigt, bitte noch einmal versuchen.');
-    merke('hilfen-twitch', { token, id: v.user_id, login: v.login, ablauf: Date.now() + v.expires_in * 1000 });
-    sende({ art: 'neuladen' });
-    return v.login;
-  }
   function abmelden() {
     const k = lies('hilfen-twitch', null);
     if (k) fetch('https://id.twitch.tv/oauth2/revoke', { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ client_id: CLIENT_ID, token: k.token }) }).catch(() => {});
+    abbrechen();
     localStorage.removeItem('hilfen-twitch');
     zustand('Nicht angemeldet', false);
     sende({ art: 'neuladen' });
   }
-  function abgelaufen() {
+  function abgelaufen(grund) {
     const k = lies('hilfen-twitch', null);
     if (k) merke('hilfen-twitch', Object.assign(k, { ungueltig: true }));
-    zustand('Die Anmeldung bei Twitch ist abgelaufen, bitte neu anmelden', false);
+    zustand('Die Anmeldung bei Twitch ist abgelaufen, bitte neu anmelden' + (grund ? ` (Twitch: ${grund})` : ''), false);
   }
-  async function helix(methode, weg, parameter, koerper) {
+  async function helix(methode, weg, parameter, koerper, nochmal) {
     const k = konto();
     if (!k) throw new Error('nicht bei Twitch angemeldet');
     const r = await fetch('https://api.twitch.tv/helix/' + weg + (parameter ? '?' + new URLSearchParams(parameter) : ''), {
       method: methode, headers: Object.assign({ 'Client-Id': CLIENT_ID, Authorization: 'Bearer ' + k.token }, koerper ? { 'Content-Type': 'application/json' } : {}),
       body: koerper ? JSON.stringify(koerper) : undefined });
     const d = await r.json().catch(() => ({}));
-    if (r.status === 401) abgelaufen();
+    if (r.status === 401 && !nochmal && await erneuere(k.token)) return helix(methode, weg, parameter, koerper, true);
     if (!r.ok) throw Object.assign(new Error(d.message || 'Twitch-Fehler ' + r.status), { status: r.status });
     return d;
   }
@@ -265,15 +337,19 @@
   function verbindung(k) {
     return new Promise((fertig, fehler) => {
       const bekannt = new Set();
-      let ws = null, frist = 30000, zuletzt = Date.now(), zu = false, letztePruefung = Date.now();
+      let ws = null, frist = 30000, zuletzt = Date.now(), zu = false, letztePruefung = Date.now(), letztesErneuern = 0;
       const ende = f => { if (zu) return; zu = true; clearInterval(uhr); try { ws.close(); } catch {} f ? fehler(f) : fertig(); };
       const uhr = setInterval(() => {
         const jetzt = konto();
-        if (!jetzt || jetzt.token !== k.token) return ende();
+        if (!jetzt || jetzt.seit !== k.seit) return ende();
         if (Date.now() - zuletzt > frist) return ende(new Error('Twitch meldet sich nicht mehr'));
         if (Date.now() - letztePruefung > 3600e3) {   // Twitch verlangt eine Prüfung pro Stunde
           letztePruefung = Date.now();
-          pruefe(k.token).then(v => { if (!v) abgelaufen(); }).catch(() => {});
+          pruefe(jetzt.token).then(v => { if (!v) return erneuere(jetzt.token); }).catch(() => {});
+        }
+        if (jetzt.ablauf - Date.now() < 600e3 && Date.now() - letztesErneuern > 60000) {
+          letztesErneuern = Date.now();
+          erneuere(jetzt.token).catch(() => {});
         }
       }, 3000);
       const oeffnen = (url, umzug) => {
@@ -286,7 +362,7 @@
             frist = (m.payload.session.keepalive_timeout_seconds || 10) * 1000 + 15000;
             if (umzug) { try { alt.close(); } catch {} } else abonnieren(m.payload.session.id, k).catch(ende);
           } else if (art === 'session_reconnect') oeffnen(m.payload.session.reconnect_url, true);
-          else if (art === 'revocation') { if (m.payload.subscription.status === 'authorization_revoked') abgelaufen(); }
+          else if (art === 'revocation') { if (m.payload.subscription.status === 'authorization_revoked') abgelaufen('Zugriff entzogen'); }
           else if (art === 'notification') {
             if (bekannt.has(m.metadata.message_id)) return;
             bekannt.add(m.metadata.message_id);
@@ -306,7 +382,7 @@
       if (!k) { await warte(2000); continue; }
       const start = Date.now();
       try {
-        if (!await pruefe(k.token)) { abgelaufen(); continue; }
+        if (!await pruefe(k.token)) { await erneuere(k.token); await warte(2000); continue; }
         await sitzungLaden();
         await verbindung(k);
         pause = 2000;
@@ -435,7 +511,7 @@
       case 'umbenennen': {
         const alt = ordner(a.werbungId), neu = ordner(a.werbungNeu), c = await lager();
         if ((await dateien.liste(neu)).length) throw new Error('Es gibt schon einen Ordner mit dieser ID');
-        for (const n of await dateien.liste(alt)) { await c.put(adresse(neu + '/' + n), await c.match(adresse(alt + '/' + n))); await dateien.loeschen(alt + '/' + n); }
+        for (const n of await dateien.liste(alt)) { await dateien.schreiben(neu + '/' + n, await (await c.match(adresse(alt + '/' + n))).blob()); await dateien.loeschen(alt + '/' + n); }
         return {};
       }
     }
@@ -472,9 +548,8 @@
     constructor(url) {
       this.url = String(url); this.readyState = 0; this.abos = {};
       this.onopen = this.onmessage = this.onclose = this.onerror = null;
-      if (wirdNeuGeladen) return;
       steckdosen.add(this);
-      setTimeout(() => {
+      bereit.then(() => {
         if (this.readyState !== 0) return;
         this.readyState = 1;
         if (this.onopen) this.onopen({});
@@ -507,19 +582,18 @@
 
   // Einstellseiten: Weg zurück zur Übersicht (ein Dock hat keinen Zurück-Knopf)
   if (/einstellungen\.html$/.test(PFAD)) document.addEventListener('DOMContentLoaded', () => {
-    const a = Object.assign(document.createElement('a'), { href: BASIS, textContent: '← Streamer-Hilfen' });
+    const a = Object.assign(document.createElement('a'), { href: BASIS + 'index.html', textContent: '← Streamer-Hilfen' });
     a.style.cssText = 'display:block;padding:8px 14px;font:14px "Segoe UI",sans-serif;color:#5cd6ff';
     document.body.prepend(a);
   });
 
-  zusteller();
-  if (!VORSCHAU && !wirdNeuGeladen) {
+  if (!VORSCHAU) {
     // Wer die Sperre bekommt, macht die Arbeit; schließt die Seite, rückt die nächste nach.
     navigator.locks.request('hilfen-leitung', leiten);
     const aufgabe = AUFGABEN[PFAD];
     if (aufgabe) navigator.locks.request('hilfen-aufgabe:' + PFAD, () => { zuhoerer.add(m => m.quelle === 'Twitch' ? aufgabe(m) : null); return new Promise(() => {}); });
   }
 
-  window.HILFEN = { CLIENT_ID, BASIS, konto, dateien, anmeldeAdresse, anmeldungAbholen, abmelden, rundruf, sende, beobachter, klein,
+  window.HILFEN = { CLIENT_ID, BASIS, konto, dateien, anmelden, abbrechen, abmelden, rundruf, sende, beobachter, klein,
     kontoRoh: () => lies('hilfen-twitch', null), zustand: () => lies('hilfen-zustand', null), testChat: d => ereignis('ChatMessage', d) };
 })();

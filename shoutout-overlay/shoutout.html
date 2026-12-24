@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
+<script src="../twitch/vorgaben.js"></script>
 <script src="../twitch/direkt.js"></script>
 <title>Shoutout-Overlay (Streamer.bot)</title>
 <!--
@@ -341,7 +342,7 @@ async function ladeEinstellungen() {
     pruefeSzene();
   } catch (e) { /* ohne Server (z. B. Streamer.bot) einfach die Standardwerte */ }
 }
-if (location.protocol.startsWith("http")) { ladeEinstellungen(); setInterval(ladeEinstellungen, 30000); }
+if (window.HILFEN || location.protocol.startsWith("http")) { ladeEinstellungen(); setInterval(ladeEinstellungen, 30000); }
 
 // Testmodus ohne Streamer.bot: shoutout.html?test=1 oder shoutout.html?test=kanalname
 if (p.get("test")) einreihen({

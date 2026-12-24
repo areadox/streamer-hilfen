@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
+<script src="../twitch/vorgaben.js"></script>
 <script src="../twitch/direkt.js"></script>
 <title>VIP-Begrüßung (Streambot-Server / Streamer.bot)</title>
 <!--
@@ -267,7 +268,7 @@ function verbinden() {
 
 // Einstellungen vom Server (URL-Parameter haben Vorrang); vor jeder Karte neu gelesen
 async function ladeEinstellungen() {
-  if (!location.protocol.startsWith("http")) return;
+  if (!window.HILFEN && !location.protocol.startsWith("http")) return;
   try {
     const r = await fetch("einstellungen.json?v=" + Date.now(), { cache: "no-store" });
     if (!r.ok) return;

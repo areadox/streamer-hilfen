@@ -4,24 +4,28 @@ Kleine Helfer für Twitch-Streams mit OBS von [Areadox Gaming](https://areadox.d
 
 ## Ohne Zusatzprogramm loslegen
 
-**Alerts, Chat, Shoutout, VIP-Begrüßung, Werbung und Abspann** laufen allein in OBS. Du brauchst keinen Server, kein Streamer.bot und keinen Download, nur eine einmalige Anmeldung bei Twitch.
+**Alerts, Chat, Shoutout, VIP-Begrüßung, Werbung und Abspann** laufen allein in OBS. Du brauchst keinen Server und kein Streamer.bot, nur diesen Download und eine Anmeldung bei Twitch.
 
-1. In OBS **Docks → Benutzerdefinierte Browser-Docks** öffnen, als Namen `Streamer-Hilfen` und als Adresse `https://areadox.github.io/streamer-hilfen/` eintragen und auf **Anwenden** klicken.
-2. Im neuen Dock auf **Mit Twitch anmelden** klicken.
-3. Beim gewünschten Overlay auf **Adresse kopieren** klicken und die Adresse in OBS als neue Quelle **Browser** einfügen (Breite 1920, Höhe 1080). *Quelle herunterfahren, wenn nicht sichtbar* bleibt aus.
-4. Im Dock auf **Testen** klicken. Unter **Einstellen** änderst du Texte, Farben, Bilder und Sounds.
+**[Streamer-Hilfen herunterladen (ZIP)](https://github.com/areadox/streamer-hilfen/releases/download/streamer-hilfen/streamer-hilfen.zip)**
+
+1. ZIP entpacken und den Ordner dorthin legen, wo er bleiben soll. OBS merkt sich den Platz.
+2. `index.html` aus dem Ordner doppelklicken und dort auf **Adresse kopieren** klicken.
+3. In OBS **Docks → Benutzerdefinierte Browser-Docks** öffnen, als Namen `Streamer-Hilfen` und als URL die kopierte Adresse eintragen und auf **Anwenden** klicken.
+4. Im neuen Dock auf **Mit Twitch anmelden** klicken und den angezeigten Code auf [twitch.tv/activate](https://www.twitch.tv/activate) bestätigen, im Browser oder am Handy.
+5. Beim gewünschten Overlay auf **Adresse kopieren** klicken und sie in OBS bei einer neuen Quelle **Browser** als URL einfügen (Breite 1920, Höhe 1080). **Lokale Datei** und *Quelle herunterfahren, wenn nicht sichtbar* bleiben aus.
+6. Im Dock auf **Testen** klicken. Unter **Einstellen** änderst du Texte, Farben, Bilder und Sounds.
 
 Gut zu wissen:
 
-- Anmeldung, Einstellungen, Bilder und Sounds liegen nur in OBS auf deinem PC. Die Overlays sprechen direkt mit Twitch. Wer die Browserdaten von OBS löscht, muss sich neu anmelden und neu einstellen.
-- Das Dock und die Overlays müssen im selben OBS laufen. In einem normalen Browser wissen sie nichts voneinander.
-- Die Anmeldung läuft bei Twitch nach rund 60 Tagen ab. Das Dock zeigt es an, dann klickst du einmal auf **Mit Twitch anmelden**.
+- Anmeldung, Einstellungen, Bilder und Sounds liegen im Browserspeicher von OBS auf deinem PC, nicht im Ordner. Die Overlays sprechen direkt mit Twitch. Wer die Browserdaten von OBS löscht, muss sich neu anmelden und neu einstellen.
+- **Neue Version:** ZIP über den alten Ordner entpacken und in OBS die Quellen aktualisieren. Deine Einstellungen bleiben.
+- Die Anmeldung erneuert sich von selbst. Nur wenn OBS länger als 30 Tage nicht lief, meldest du dich im Dock neu an.
 - Chatnachrichten kommen von deinem eigenen Twitch-Konto.
 - Gezählt wird, solange OBS mit mindestens einem Overlay oder dem Dock offen ist. Der Abspann kennt also nur, was seitdem passiert ist.
 - Soll **Shoutout** oder **Abspann** auf eine bestimmte Szene reagieren, stell in den Eigenschaften der Browserquelle die *Seitenberechtigungen* auf **Lesezugriff auf Benutzerinformationen**.
 - Das geht nur mit Twitch. YouTube, Kick und Spenden brauchen den Server.
 
-**Mit Streamer.bot:** Hängst du `?host=127.0.0.1` an die Adresse eines Overlays, verbindet es sich wie früher mit dem WebSocket-Server von Streamer.bot statt mit Twitch.
+**Mit Streamer.bot:** Hängst du `?host=127.0.0.1` an die Adresse eines Overlays, verbindet es sich mit dem WebSocket-Server von Streamer.bot statt mit Twitch. Quellen mit dem Häkchen *Lokale Datei* tun das wie bisher von selbst.
 
 ## Alle Ordner
 
@@ -49,9 +53,9 @@ Den Subathon-Timer gibt es ohne Server als eigenes [Subathon-Tool](https://githu
 
 Wer mehr will (YouTube und Kick, Multistream, Soundboard, Roulette, Zähler, eigene Actions), nimmt den Server. Er wird mit dem OBS-Plugin und dem Stream-Deck-Plugin unter dem Namen **Simulat-Streamer** in [areadox/simulat-streamer](https://github.com/areadox/simulat-streamer) weiterentwickelt und bringt seine eigene Fassung der Overlays mit, die du dort mit einem Klick installierst. `streambot-server`, `obs-plugin` und `streamdeck-plugin` bleiben hier auf dem Stand vom 24.12.2026. Vorhandene Installationen wechseln von selbst, wenn du zweimal hintereinander `update` ausführst.
 
-## Selbst betreiben
+## Eigene Fassung
 
-Das Dock und die Overlays sind einfache Webseiten ohne Bauschritt. Für eine eigene Kopie: Repo forken, GitHub Pages für den Branch `main` einschalten, unter [dev.twitch.tv](https://dev.twitch.tv/console/apps) eine Anwendung (Typ *Öffentlich*) mit deiner Pages-Adresse als Weiterleitungs-URL anlegen und ihre Client-ID in [`twitch/direkt.js`](twitch/direkt.js) eintragen. Ein Client-Secret wird nicht gebraucht und gehört nicht ins Repo.
+Für eine eigene Fassung: Repo forken, unter [dev.twitch.tv](https://dev.twitch.tv/console/apps) eine Anwendung mit Client-Typ *Öffentlich* anlegen (als Weiterleitungs-URL reicht `http://localhost`) und ihre Client-ID in [`twitch/direkt.js`](twitch/direkt.js) eintragen. Ein Client-Secret wird nicht gebraucht und gehört nicht ins Repo. `./paket.sh` baut die ZIP-Datei. Nach Änderungen an den JSON-Dateien der Overlays einmal `./paket.sh --nur-vorgaben` ausführen.
 
 ## Weitere Streaming-Tools von areadox
 

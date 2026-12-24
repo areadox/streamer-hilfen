@@ -3,3 +3,4 @@ overlay-server/overlays/*
 !overlay-server/overlays/.gitkeep
 chat-collection/build/
 chat-collection/out/
+/streamer-hilfen.zip

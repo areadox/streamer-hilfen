@@ -8,7 +8,7 @@ Begrüßt VIPs bei ihrer ersten Chatnachricht im Stream mit einer goldenen Karte
 | `einstellungen.json` | Texte, Gruppe, Chatnachricht, Dauer, Lautstärke, Farbe |
 | `sounds/` | `standard.mp3` und `<loginname>.mp3` |
 
-> **Ohne Server:** VIP-Begrüßung läuft auch allein in OBS, nur mit einer Twitch-Anmeldung. Das [Dock der Streamer-Hilfen](../README.md#ohne-zusatzprogramm-loslegen) einrichten, dort bei *VIP-Begrüßung* die Adresse kopieren, testen und einstellen. Der Rest dieser Anleitung beschreibt den Betrieb mit dem Streambot-Server.
+> **Ohne Server:** VIP-Begrüßung läuft auch allein in OBS, nur mit einer Twitch-Anmeldung. [Streamer-Hilfen herunterladen und das Dock einrichten](../README.md#ohne-zusatzprogramm-loslegen), dort bei *VIP-Begrüßung* die Adresse kopieren, testen und einstellen. Der Rest dieser Anleitung beschreibt den Betrieb mit dem Streambot-Server.
 
 ## Streambot-Server
 

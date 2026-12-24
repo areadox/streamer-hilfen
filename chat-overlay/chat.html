@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
+<script src="../twitch/vorgaben.js"></script>
 <script src="../twitch/direkt.js"></script>
 <title>Chat (Streambot-Server)</title>
 <!--
@@ -66,7 +67,7 @@ let einst = Object.assign({}, STANDARD), letzteEinst = null, versteckt = new Set
 const klein = t => String(t || "").trim().replace(/^@/, "").toLowerCase();
 const zahl = (x, std, min, max) => Math.min(max, Math.max(min, x === "" || x == null || isNaN(Number(x)) ? std : Number(x)));
 async function ladeEinstellungen() {
-  if (!location.protocol.startsWith("http")) return;
+  if (!window.HILFEN && !location.protocol.startsWith("http")) return;
   try {
     const r = await fetch("einstellungen.json?v=" + Date.now(), { cache: "no-store" });
     if (!r.ok) return;

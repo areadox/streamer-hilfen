@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Streamer-Hilfen</title>
+<script src="twitch/vorgaben.js"></script>
 <script src="twitch/direkt.js"></script>
 <!--
   Steuerung der Streamer-Hilfen, gedacht als Dock in OBS: bei Twitch anmelden, Adressen für die
@@ -38,6 +39,7 @@
   .punkt { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--schlecht); margin-right: 7px; } .punkt.an { background: var(--gut); }
   code { background: #12141a; padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
   ol { margin: 0; padding-left: 20px; } li { margin-bottom: 6px; }
+  #code { font: 700 28px/1.2 Consolas, monospace; letter-spacing: .12em; user-select: all; }
   #meldung { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); background: #0b0c10; border: 1px solid var(--akzent); border-radius: 6px; padding: 8px 14px; max-width: 92vw; }
   #meldung.fehler { border-color: var(--schlecht); } [hidden] { display: none !important; }
 </style>
@@ -48,8 +50,9 @@
   <div class="karte" id="ausserhalb" hidden>
     <p><b>Öffne diese Seite als Dock in OBS.</b> Anmeldung und Einstellungen liegen im Browser von OBS, von hier aus kommen sie dort nicht an.</p>
     <ol>
+      <li>Lass den entpackten Ordner dort liegen, wo er bleiben soll. OBS merkt sich den Platz.</li>
       <li>In OBS <b>Docks → Benutzerdefinierte Browser-Docks…</b> öffnen.</li>
-      <li>Als Namen <code>Streamer-Hilfen</code> und als URL <code id="dockadresse"></code> eintragen und übernehmen.</li>
+      <li>Als Namen <code>Streamer-Hilfen</code> und als URL diese Adresse eintragen: <code id="dockadresse"></code> <button id="dockkopieren">Adresse kopieren</button></li>
       <li>Im neuen Dock bei Twitch anmelden.</li>
     </ol>
   </div>
@@ -58,10 +61,15 @@
       <div><span class="punkt" id="punkt"></span><span id="zustand" role="status"></span></div>
       <div class="knoepfe"><button class="haupt" id="anmelden">Mit Twitch anmelden</button><button id="abmelden">Abmelden</button></div>
     </div>
+    <div id="codefeld" hidden>
+      <p style="margin-top:12px">Öffne <a id="codeadresse" target="_blank" rel="noopener">twitch.tv/activate</a> im Browser oder am Handy und bestätige dort diesen Code:</p>
+      <p id="code"></p>
+      <div class="knoepfe"><button id="codekopieren">Link kopieren</button><button id="abbrechen">Abbrechen</button></div>
+    </div>
     <p class="leise" id="hinweise" style="margin:8px 0 0" hidden></p>
   </div>
   <h2>Overlays</h2>
-  <p class="leise">Adresse kopieren und in OBS als neue Quelle <b>Browser</b> einfügen, Breite 1920, Höhe 1080. Die Quelle nicht „herunterfahren, wenn nicht sichtbar“.</p>
+  <p class="leise">Adresse kopieren und in OBS als neue Quelle <b>Browser</b> einfügen, Breite 1920, Höhe 1080. „Lokale Datei“ bleibt dabei aus. Die Quelle nicht „herunterfahren, wenn nicht sichtbar“.</p>
   <div id="liste"></div>
   <p class="leise">Die Einstellungen liegen nur in OBS auf diesem PC. <a href="https://github.com/areadox/streamer-hilfen">Anleitung und Quellcode</a></p>
 </main>
@@ -191,29 +199,42 @@ function zeichneListe() {
   }
 }
 function zeichneZustand() {
-  const k = H.konto(), z = H.zustand(), tage = k ? Math.floor((k.ablauf - Date.now()) / 864e5) : 0;
+  const k = H.konto(), z = H.zustand();
   $('punkt').classList.toggle('an', !!(k && z && z.ok));
   $('zustand').textContent = z && (k || H.kontoRoh()) ? z.text : k ? 'Verbinde mit Twitch …' : 'Nicht angemeldet';
-  $('anmelden').hidden = !!k && tage > 7;
+  $('anmelden').hidden = !!k;
   $('anmelden').textContent = H.kontoRoh() ? 'Neu anmelden' : 'Mit Twitch anmelden';
   $('abmelden').hidden = !H.kontoRoh();
   const h = [];
-  if (k && tage <= 7) h.push(`Die Anmeldung läuft in ${Math.max(0, tage)} Tagen ab, melde dich vorher neu an.`);
   if (k && z && z.hinweise.length) h.push('Nicht verfügbar: ' + z.hinweise.join('; '));
   $('hinweise').textContent = h.join(' '); $('hinweise').hidden = !h.length;
 }
 
 if (!H) {
-  document.querySelector('main').textContent = 'Diese Seite funktioniert nur über ihre https-Adresse: https://areadox.github.io/streamer-hilfen/';
+  document.querySelector('main').innerHTML = `<h1>Streamer-Hilfen</h1>
+    <p>Overlays für Twitch und OBS, ohne Zusatzprogramm: Alerts, Chat, Shoutout, VIP-Begrüßung, Werbung und Abspann.</p>
+    <p><a class="knopf haupt" href="https://github.com/areadox/streamer-hilfen/releases/download/streamer-hilfen/streamer-hilfen.zip">Herunterladen (ZIP)</a></p>
+    <p>Danach entpacken und <code>index.html</code> aus dem Ordner öffnen, dort steht der Rest.</p>
+    <p class="leise"><a href="https://github.com/areadox/streamer-hilfen">Anleitung und Quellcode</a></p>`;
 } else {
+  const hier = H.BASIS + 'index.html';
   $('ausserhalb').hidden = !!window.obsstudio;
-  $('dockadresse').textContent = H.BASIS;
-  $('anmelden').onclick = () => { location.href = H.anmeldeAdresse(); };
+  $('dockadresse').textContent = hier;
+  $('dockkopieren').onclick = () => kopieren(hier);
+  $('anmelden').onclick = versuch(async () => {
+    $('anmelden').disabled = true;
+    try {
+      const login = await H.anmelden(({ code, adresse }) => {
+        $('code').textContent = code; $('codeadresse').href = adresse; $('codekopieren').onclick = () => kopieren(adresse); $('codefeld').hidden = false;
+      });
+      if (login) melde('Angemeldet als ' + login);
+    } finally { $('anmelden').disabled = false; $('codefeld').hidden = true; zeichneZustand(); }
+  });
+  $('abbrechen').onclick = () => { H.abbrechen(); $('codefeld').hidden = true; };
   $('abmelden').onclick = () => { H.abmelden(); zeichneZustand(); };
   H.beobachter.add(m => { if (m.art === 'zustand') zeichneZustand(); });
   zeichneListe(); zeichneZustand();
   setInterval(zeichneZustand, 30000);
-  H.anmeldungAbholen().then(login => { if (login) { melde('Angemeldet als ' + login); zeichneZustand(); } }, e => melde(e.message, true));
 }
 </script>
 </body>

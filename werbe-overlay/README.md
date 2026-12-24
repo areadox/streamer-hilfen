@@ -11,7 +11,7 @@ Blendet in OBS Werbung für deine Kanäle und Projekte ein, z. B. GitHub, Discor
 | `werbung.json` | die Liste deiner Werbungen und die allgemeinen Einstellungen |
 | `werbung/<id>/` | optionale eigene Dateien pro Werbung: `bild.png`, `rahmen.png`, `sound.mp3` |
 
-> **Ohne Server:** Werbung läuft auch allein in OBS, nur mit einer Twitch-Anmeldung. Das [Dock der Streamer-Hilfen](../README.md#ohne-zusatzprogramm-loslegen) einrichten, dort bei *Werbung* die Adresse kopieren, testen und einstellen. Der Rest dieser Anleitung beschreibt den Betrieb mit dem Streambot-Server.
+> **Ohne Server:** Werbung läuft auch allein in OBS, nur mit einer Twitch-Anmeldung. [Streamer-Hilfen herunterladen und das Dock einrichten](../README.md#ohne-zusatzprogramm-loslegen), dort bei *Werbung* die Adresse kopieren, testen und einstellen. Der Rest dieser Anleitung beschreibt den Betrieb mit dem Streambot-Server.
 
 ## Funktionen
 

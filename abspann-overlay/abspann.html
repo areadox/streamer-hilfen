@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
+<script src="../twitch/vorgaben.js"></script>
 <script src="../twitch/direkt.js"></script>
 <title>Abspann (Streambot-Server)</title>
 <!--
@@ -73,7 +74,7 @@ const debug = p.get("debug");
 const log = (...a) => { if (debug) console.log("[Abspann]", ...a); };
 
 async function ladeEinstellungen() {
-  if (!location.protocol.startsWith("http")) return;
+  if (!window.HILFEN && !location.protocol.startsWith("http")) return;
   try {
     const r = await fetch("einstellungen.json?v=" + Date.now(), { cache: "no-store" });
     if (r.ok) CFG = Object.assign({}, STANDARD, await r.json());
