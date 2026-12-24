@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Streamer-Hilfen</title>
+<script src="twitch/sprache.js"></script>
 <script src="twitch/vorgaben.js"></script>
 <script src="twitch/direkt.js"></script>
 <!--
@@ -17,6 +18,7 @@
   body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); font: 15px/1.45 "Segoe UI", system-ui, sans-serif; }
   main { max-width: 720px; margin: 0 auto; }
   h1 { font-size: 20px; margin: 0 0 12px; }
+  .sprache { font-size: 13px; color: var(--leise); float: right; } .sprache select { width: auto; margin-left: 4px; }
   h2 { font-size: 16px; margin: 22px 0 8px; }
   p { margin: 0 0 10px; }
   .leise { color: var(--leise); font-size: 13.5px; }
@@ -46,6 +48,7 @@
 </head>
 <body>
 <main>
+  <label class="sprache">Sprache / Language <select id="sprachwahl"><option value="">Automatisch</option><option value="de">Deutsch</option><option value="en">English</option></select></label>
   <h1>Streamer-Hilfen</h1>
   <div class="karte" id="ausserhalb" hidden>
     <p><b>Öffne diese Seite als Dock in OBS.</b> Anmeldung und Einstellungen liegen im Browser von OBS, von hier aus kommen sie dort nicht an.</p>
@@ -76,6 +79,7 @@
 <div id="meldung" role="alert" hidden></div>
 <script>
 const H = window.HILFEN, $ = id => document.getElementById(id);
+const ENGLISCH = document.documentElement.lang === 'en';   // siehe twitch/sprache.js
 function melde(text, fehler) {
   const m = $('meldung'); m.textContent = text; m.className = fehler ? 'fehler' : ''; m.hidden = false;
   clearTimeout(melde.t); melde.t = setTimeout(() => m.hidden = true, 4000);
@@ -99,15 +103,15 @@ const OVERLAYS = [
       ['breite', 'Breite (px)', 'zahl', [200, 1860]], ['hoehe', 'Höhe (px)', 'zahl', [100, 1020]], ['schrift', 'Schriftgröße', 'zahl', [12, 80]], ['anzahl', 'Höchstens so viele Nachrichten', 'zahl', [1, 100]],
       ['zeit', 'Ausblenden nach (Sek., 0 = nie)', 'zahl', [0, 3600]], ['verstecken', 'Diese Namen nicht zeigen', 'text'], ['plattform', 'Twitch-Zeichen vor dem Namen', 'haken'],
       ['abzeichen', 'Abzeichen für Mods, VIPs und Abos', 'haken'], ['emotes', 'Emotes von 7TV, BetterTTV, FrankerFaceZ', 'haken'], ['befehle', 'Befehle mit ! zeigen', 'haken']],
-    test: () => H.testChat({ message: { msgId: 'test' + Date.now(), userId: '0', username: 'testuser', displayName: 'TestUser', message: 'Das ist eine Testnachricht', role: 1, color: '#5cd6ff' } }) },
+    test: () => H.testChat({ message: { msgId: 'test' + Date.now(), userId: '0', username: 'testuser', displayName: 'TestUser', message: ENGLISCH ? 'This is a test message' : 'Das ist eine Testnachricht', role: 1, color: '#5cd6ff' } }) },
   { ordner: 'shoutout-overlay', seite: 'shoutout.html', name: 'Shoutout', text: 'Karte bei !so (Mods und du), bei Raids und wenn befreundete Streamer schreiben', bekannte: true, sounds: 'Eigener Sound pro Streamer',
     felder: [['titel', 'Überschrift', 'text', 'Schaut mal vorbei!'], ['szene', 'Nur in dieser OBS-Szene (leer = wo die Quelle liegt)', 'text', ''], ['dauer', 'Dauer ohne Sound (Sek.)', 'zahl', [2, 60, 12]], ['lautstaerke', 'Lautstärke %', 'prozent']],
-    test: () => H.rundruf({ typ: 'areadox-so', login: 'beispielkanal', name: 'Beispielkanal', avatar: '', spiel: 'Just Chatting', notiz: 'Testkarte', test: true }) },
+    test: () => H.rundruf({ typ: 'areadox-so', login: 'beispielkanal', name: 'Beispielkanal', avatar: '', spiel: 'Just Chatting', notiz: ENGLISCH ? 'Test card' : 'Testkarte', test: true }) },
   { ordner: 'vip-overlay', seite: 'vip.html', name: 'VIP-Begrüßung', text: 'Begrüßt VIPs bei ihrer ersten Nachricht im Stream', sounds: 'Eigener Sound pro VIP',
     felder: [['wer', 'Wer wird begrüßt?', 'wahl', [['vip', 'VIPs'], ['vip_mod', 'VIPs und Moderatoren'], ['vip_mod_abo', 'VIPs, Moderatoren und Abonnenten']]], ['zusaetzlich', 'Zusätzlich diese Zuschauer', 'text'],
       ['titel', 'Überschrift', 'text'], ['text', 'Text unter dem Namen', 'text'], ['chat', 'Chatnachricht (leer = keine)', 'text'], ['dauer', 'Dauer ohne Sound (Sek.)', 'zahl', [2, 60]],
       ['lautstaerke', 'Lautstärke %', 'prozent'], ['farbe', 'Farbe', 'farbe'], ['nachricht', 'Erste Chatnachricht auf der Karte zeigen', 'haken']],
-    test: () => H.rundruf({ areadox: 'vip', login: 'testuser', name: 'TestUser', avatar: '', nachricht: 'Hallo zusammen!', test: true }) },
+    test: () => H.rundruf({ areadox: 'vip', login: 'testuser', name: 'TestUser', avatar: '', nachricht: ENGLISCH ? 'Hello everyone!' : 'Hallo zusammen!', test: true }) },
   { ordner: 'werbe-overlay', seite: 'werbung.html', name: 'Werbung', text: 'Einblendungen für Discord, Website & Co., im Wechsel oder per Chatbefehl. Trag zuerst deine eigenen Links ein.', einstellseite: 'einstellungen.html',
     test: () => H.rundruf({ areadox: 'werbung', test: true }) },
   { ordner: 'abspann-overlay', seite: 'abspann.html', name: 'Abspann', text: 'Rolltext mit allen, die im Stream dabei waren', stopp: () => H.rundruf({ areadox: 'abspann', aktion: 'stop' }),
@@ -184,7 +188,7 @@ async function soundListe(o) {
 function zeichneListe() {
   for (const o of OVERLAYS) {
     const karte = el('div', { className: 'karte' }), knoepfe = el('div', { className: 'knoepfe' });
-    knoepfe.append(el('button', { textContent: 'Adresse kopieren', onclick: () => kopieren(H.BASIS + o.ordner + '/' + o.seite) }), el('button', { textContent: 'Testen', onclick: versuch(o.test) }));
+    knoepfe.append(el('button', { textContent: 'Adresse kopieren', onclick: () => kopieren(H.BASIS + o.ordner + '/' + o.seite + (ENGLISCH ? '?sprache=en' : '')) }), el('button', { textContent: 'Testen', onclick: versuch(o.test) }));
     if (o.stopp) knoepfe.append(el('button', { textContent: 'Stopp', onclick: versuch(o.stopp) }));
     if (o.einstellseite) knoepfe.append(el('a', { className: 'knopf', href: o.ordner + '/' + o.einstellseite, textContent: 'Einstellen' }));
     else {

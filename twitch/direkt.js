@@ -37,7 +37,9 @@
       if (localStorage.getItem(k)) return;
       const d = document.createElement('div');
       d.style.cssText = 'position:fixed;left:40px;top:40px;max-width:1100px;padding:24px 30px;background:#14161d;color:#fff;border:3px solid #5cd6ff;border-radius:10px;font:26px/1.4 "Segoe UI",sans-serif;z-index:99999';
-      d.textContent = 'In den Eigenschaften dieser Quelle das Häkchen bei „Lokale Datei“ entfernen und als URL die Adresse eintragen, die du im Dock „Streamer-Hilfen“ bei „Adresse kopieren“ bekommst.';
+      d.textContent = p.get('sprache') === 'en' || !/^de/i.test(navigator.language || 'de')
+        ? 'In the properties of this source, untick “Local file” and enter as URL the address you get from “Copy address” in the “Streamer-Hilfen” dock.'
+        : 'In den Eigenschaften dieser Quelle das Häkchen bei „Lokale Datei“ entfernen und als URL die Adresse eintragen, die du im Dock „Streamer-Hilfen“ bei „Adresse kopieren“ bekommst.';
       document.body.append(d);
       setTimeout(() => d.remove(), 30000);
     }, 5000);
