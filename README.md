@@ -4,6 +4,8 @@
 
 Kleine Helfer für Twitch-Streams mit OBS von [Areadox Gaming](https://areadox.de). Alles ist kostenlos und quelloffen.
 
+> Dock, Einstellungsseiten und Chat Collection gibt es auf Deutsch und Englisch. Sie richten sich nach der Browser- oder Windows-Sprache; umstellen lässt es sich unter **Sprache / Language**. Die Einblendungen im Stream sind deutsch, außer die Adresse des Overlays endet auf `?sprache=en`. Die Ordner `streambot-server`, `obs-plugin` und `streamdeck-plugin` sind der alte, nur deutsche Stand; zweisprachig weiter geht es mit [Simulat-Streamer](https://github.com/areadox/simulat-streamer).
+
 ## Ohne Zusatzprogramm loslegen
 
 **Alerts, Chat, Shoutout, VIP-Begrüßung, Werbung und Abspann** laufen allein in OBS. Du brauchst keinen Server und kein Streamer.bot, nur diesen Download und eine Anmeldung bei Twitch.

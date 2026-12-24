@@ -1,5 +1,7 @@
 # Sound-Overlay
 
+🇩🇪 Deutsch · [🇬🇧 English](README.en.md)
+
 Spielt Sounds aus deinen Actions in OBS ab, z. B. bei Kanalpunkten, Befehlen oder Follows. Es ersetzt das Abspielen am PC, das Streamer.bot unter Windows macht, und ist für den [Streambot-Server](../streambot-server) gedacht.
 
 | Datei | Zweck |
