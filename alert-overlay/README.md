@@ -14,6 +14,8 @@ Zeigt in OBS Alerts für **Follows, Subs, Resubs, Gift-Subs, Gift-Bombs, Bits, R
 | `sounds/` | deine eigenen Sounddateien (`.mp3`, `.wav`, `.ogg`) |
 | `alerts/<art>/` | optionale eigene Bilder pro Alert-Art: `bild.png` (links neben dem Namen), `rahmen.png` (über der ganzen Karte) und `ebene-<id>.*` (Bilder im Baukasten) |
 
+> **Ohne Server:** Alerts läuft auch allein in OBS, nur mit einer Twitch-Anmeldung. [Streamer-Hilfen herunterladen und das Dock einrichten](../README.md#ohne-zusatzprogramm-loslegen), dort bei *Alerts* die Adresse kopieren, testen und einstellen. Spenden-Alerts brauchen den Server. Der Rest dieser Anleitung beschreibt den Betrieb mit dem Streambot-Server.
+
 ## Funktionen
 
 - acht Alert-Arten (inkl. Spende), jede einzeln **ein- und ausschaltbar**

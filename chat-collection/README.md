@@ -1,5 +1,7 @@
 # Chat Collection
 
+🇩🇪 Deutsch · [🇬🇧 English](README.en.md)
+
 Sammelspiel für den Twitch-Chat. Zuschauer tippen einen Befehl (voreingestellt `!eumel`) und ziehen ein zufälliges Sammelitem. Seltene Items kommen seltener, manche sind „Shiny“. Jede Ziehung erscheint als Animation in OBS und landet in der Sammlung des Zuschauers. Entstanden aus der „Eumel Collection“, die vorher in StreamElements lief.
 
 ![Vorschau](vorschau.jpg)

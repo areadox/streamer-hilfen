@@ -1,0 +1,41 @@
+name: Streamer-Hilfen packen
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'twitch/**'
+      - 'alert-overlay/**'
+      - 'chat-overlay/**'
+      - 'shoutout-overlay/**'
+      - 'vip-overlay/**'
+      - 'werbe-overlay/**'
+      - 'abspann-overlay/**'
+      - 'paket.sh'
+      - '.github/workflows/streamer-hilfen.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  paket:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Paket bauen
+        run: |
+          ./paket.sh
+          for f in twitch/*.js; do node --check "$f"; done
+
+      - name: Als Release bereitstellen
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view streamer-hilfen > /dev/null 2>&1; then
+            gh release create streamer-hilfen --target "$GITHUB_SHA" --title "Streamer-Hilfen (Overlays für OBS)" --notes "Alerts, Chat, Shoutout, VIP-Begrüßung, Werbung und Abspann für Twitch, ohne Zusatzprogramm. streamer-hilfen.zip herunterladen, entpacken und index.html öffnen."
+          fi
+          gh release upload streamer-hilfen streamer-hilfen.zip --clobber

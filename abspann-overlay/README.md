@@ -7,6 +7,8 @@ Durchsichtiger Abspann für OBS: lässt alle Follower, Abos, Bits, Raids, Spende
 | `abspann.html` | Das Overlay (Browserquelle 1920 × 1080) |
 | `einstellungen.json` | Texte, Tempo, Farben, Abschnitte, wann es startet |
 
+> **Ohne Server:** Abspann läuft auch allein in OBS, nur mit einer Twitch-Anmeldung. [Streamer-Hilfen herunterladen und das Dock einrichten](../README.md#ohne-zusatzprogramm-loslegen), dort bei *Abspann* die Adresse kopieren, testen und einstellen. „Stream-Ende“ (Raid-Fenster und Stream beenden) braucht den Server. Der Rest dieser Anleitung beschreibt den Betrieb mit dem Streambot-Server.
+
 ## So funktioniert es
 
 Der Streambot-Server sammelt ab Streamstart mit, wer gefolgt, abonniert, verschenkt, gecheert, gespendet, geraidet oder im Chat geschrieben hat. Bei jedem neuen Stream fängt die Liste von vorn an. Das Overlay holt sie sich mit der WebSocket-Anfrage `GetCredits`, genau wie bei Streamer.bot.

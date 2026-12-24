@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Streamer-Hilfen</title>
+<script src="twitch/vorgaben.js"></script>
+<script src="twitch/direkt.js"></script>
+<!--
+  Steuerung der Streamer-Hilfen, gedacht als Dock in OBS: bei Twitch anmelden, Adressen für die
+  Browserquellen holen, Overlays einstellen und testen. Läuft ohne Server, siehe twitch/direkt.js.
+  Copyright (C) 2026 areadox – GPL-3.0-or-later
+-->
+<style>
+  :root { color-scheme: dark; --bg: #14161d; --karte: #1e212b; --rand: #343947; --text: #eceff6; --leise: #a5acbd; --akzent: #5cd6ff; --gut: #5fd68b; --schlecht: #ff8080; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); font: 15px/1.45 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 12px; }
+  h2 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 0 0 10px; }
+  .leise { color: var(--leise); font-size: 13.5px; }
+  .karte { background: var(--karte); border: 1px solid var(--rand); border-radius: 8px; padding: 12px 14px; margin-bottom: 10px; }
+  .kopf { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .kopf > div:first-child { flex: 1 1 200px; }
+  .kopf b { font-size: 15.5px; }
+  .knoepfe { display: flex; gap: 6px; flex-wrap: wrap; }
+  button, a.knopf { font: inherit; font-size: 14px; color: var(--text); background: #2b303d; border: 1px solid var(--rand); border-radius: 6px; padding: 6px 11px; cursor: pointer; text-decoration: none; }
+  button:hover, a.knopf:hover { border-color: var(--akzent); }
+  .haupt { background: var(--akzent); color: #06222d; border-color: var(--akzent); font-weight: 600; }
+  :focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+  a { color: var(--akzent); }
+  input, select, textarea { font: inherit; font-size: 14px; color: var(--text); background: #12141a; border: 1px solid var(--rand); border-radius: 6px; padding: 6px 8px; width: 100%; }
+  input[type=checkbox] { width: auto; margin-right: 6px; } input[type=color] { padding: 2px; height: 34px; }
+  form.felder { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rand); }
+  form.felder label { font-size: 13.5px; color: var(--leise); } form.felder .voll { grid-column: 1 / -1; }
+  form.felder label.haken { color: var(--text); display: flex; align-items: center; }
+  .sounds div { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 4px 0; }
+  .punkt { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--schlecht); margin-right: 7px; } .punkt.an { background: var(--gut); }
+  code { background: #12141a; padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  ol { margin: 0; padding-left: 20px; } li { margin-bottom: 6px; }
+  #code { font: 700 28px/1.2 Consolas, monospace; letter-spacing: .12em; user-select: all; }
+  #meldung { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); background: #0b0c10; border: 1px solid var(--akzent); border-radius: 6px; padding: 8px 14px; max-width: 92vw; }
+  #meldung.fehler { border-color: var(--schlecht); } [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Streamer-Hilfen</h1>
+  <div class="karte" id="ausserhalb" hidden>
+    <p><b>Öffne diese Seite als Dock in OBS.</b> Anmeldung und Einstellungen liegen im Browser von OBS, von hier aus kommen sie dort nicht an.</p>
+    <ol>
+      <li>Lass den entpackten Ordner dort liegen, wo er bleiben soll. OBS merkt sich den Platz.</li>
+      <li>In OBS <b>Docks → Benutzerdefinierte Browser-Docks…</b> öffnen.</li>
+      <li>Als Namen <code>Streamer-Hilfen</code> und als URL diese Adresse eintragen: <code id="dockadresse"></code> <button id="dockkopieren">Adresse kopieren</button></li>
+      <li>Im neuen Dock bei Twitch anmelden.</li>
+    </ol>
+  </div>
+  <div class="karte">
+    <div class="kopf">
+      <div><span class="punkt" id="punkt"></span><span id="zustand" role="status"></span></div>
+      <div class="knoepfe"><button class="haupt" id="anmelden">Mit Twitch anmelden</button><button id="abmelden">Abmelden</button></div>
+    </div>
+    <div id="codefeld" hidden>
+      <p style="margin-top:12px">Öffne <a id="codeadresse" target="_blank" rel="noopener">twitch.tv/activate</a> im Browser oder am Handy und bestätige dort diesen Code:</p>
+      <p id="code"></p>
+      <div class="knoepfe"><button id="codekopieren">Link kopieren</button><button id="abbrechen">Abbrechen</button></div>
+    </div>
+    <p class="leise" id="hinweise" style="margin:8px 0 0" hidden></p>
+  </div>
+  <h2>Overlays</h2>
+  <p class="leise">Adresse kopieren und in OBS als neue Quelle <b>Browser</b> einfügen, Breite 1920, Höhe 1080. „Lokale Datei“ bleibt dabei aus. Die Quelle nicht „herunterfahren, wenn nicht sichtbar“.</p>
+  <div id="liste"></div>
+  <p class="leise">Die Einstellungen liegen nur in OBS auf diesem PC. <a href="https://github.com/areadox/streamer-hilfen">Anleitung und Quellcode</a></p>
+</main>
+<div id="meldung" role="alert" hidden></div>
+<script>
+const H = window.HILFEN, $ = id => document.getElementById(id);
+function melde(text, fehler) {
+  const m = $('meldung'); m.textContent = text; m.className = fehler ? 'fehler' : ''; m.hidden = false;
+  clearTimeout(melde.t); melde.t = setTimeout(() => m.hidden = true, 4000);
+}
+const versuch = f => async e => { try { await f(e); } catch (x) { melde(x.message, true); } };
+const el = (tag, eig, ...kinder) => { const x = Object.assign(document.createElement(tag), eig); x.append(...kinder); return x; };
+async function kopieren(text) {
+  try { await navigator.clipboard.writeText(text); }
+  catch { const t = el('textarea', { value: text }); document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); if (!ok) return prompt('Adresse kopieren:', text); }
+  melde('Adresse kopiert');
+}
+
+const LAGEN = [['oben-links', 'oben links'], ['oben-mitte', 'oben mittig'], ['oben-rechts', 'oben rechts'], ['mitte-links', 'Mitte links'], ['mitte-mitte', 'Mitte'],
+  ['mitte-rechts', 'Mitte rechts'], ['unten-links', 'unten links'], ['unten-mitte', 'unten mittig'], ['unten-rechts', 'unten rechts']];
+// Feld: [Name, Beschriftung, Art, Zusatz]; Art: text | zahl | prozent | farbe | haken | wahl
+const OVERLAYS = [
+  { ordner: 'alert-overlay', seite: 'follow-alert.html', name: 'Alerts', text: 'Follows, Subs, Gift-Subs, Bits, Raids und eigene Alerts', einstellseite: 'alerts-einstellungen.html',
+    test: () => H.rundruf({ areadox: 'alert', test: true, type: 'follow', user: 'TestUser' }) },
+  { ordner: 'chat-overlay', seite: 'chat.html', name: 'Chat', text: 'Der Twitch-Chat mit Emotes und Abzeichen',
+    felder: [['position', 'Position', 'wahl', LAGEN], ['hintergrund', 'Hintergrund', 'wahl', [['karte', 'dunkle Karte pro Nachricht'], ['ohne', 'ohne, Text mit Schatten']]],
+      ['breite', 'Breite (px)', 'zahl', [200, 1860]], ['hoehe', 'Höhe (px)', 'zahl', [100, 1020]], ['schrift', 'Schriftgröße', 'zahl', [12, 80]], ['anzahl', 'Höchstens so viele Nachrichten', 'zahl', [1, 100]],
+      ['zeit', 'Ausblenden nach (Sek., 0 = nie)', 'zahl', [0, 3600]], ['verstecken', 'Diese Namen nicht zeigen', 'text'], ['plattform', 'Twitch-Zeichen vor dem Namen', 'haken'],
+      ['abzeichen', 'Abzeichen für Mods, VIPs und Abos', 'haken'], ['emotes', 'Emotes von 7TV, BetterTTV, FrankerFaceZ', 'haken'], ['befehle', 'Befehle mit ! zeigen', 'haken']],
+    test: () => H.testChat({ message: { msgId: 'test' + Date.now(), userId: '0', username: 'testuser', displayName: 'TestUser', message: 'Das ist eine Testnachricht', role: 1, color: '#5cd6ff' } }) },
+  { ordner: 'shoutout-overlay', seite: 'shoutout.html', name: 'Shoutout', text: 'Karte bei !so (Mods und du), bei Raids und wenn befreundete Streamer schreiben', bekannte: true, sounds: 'Eigener Sound pro Streamer',
+    felder: [['titel', 'Überschrift', 'text', 'Schaut mal vorbei!'], ['szene', 'Nur in dieser OBS-Szene (leer = wo die Quelle liegt)', 'text', ''], ['dauer', 'Dauer ohne Sound (Sek.)', 'zahl', [2, 60, 12]], ['lautstaerke', 'Lautstärke %', 'prozent']],
+    test: () => H.rundruf({ typ: 'areadox-so', login: 'beispielkanal', name: 'Beispielkanal', avatar: '', spiel: 'Just Chatting', notiz: 'Testkarte', test: true }) },
+  { ordner: 'vip-overlay', seite: 'vip.html', name: 'VIP-Begrüßung', text: 'Begrüßt VIPs bei ihrer ersten Nachricht im Stream', sounds: 'Eigener Sound pro VIP',
+    felder: [['wer', 'Wer wird begrüßt?', 'wahl', [['vip', 'VIPs'], ['vip_mod', 'VIPs und Moderatoren'], ['vip_mod_abo', 'VIPs, Moderatoren und Abonnenten']]], ['zusaetzlich', 'Zusätzlich diese Zuschauer', 'text'],
+      ['titel', 'Überschrift', 'text'], ['text', 'Text unter dem Namen', 'text'], ['chat', 'Chatnachricht (leer = keine)', 'text'], ['dauer', 'Dauer ohne Sound (Sek.)', 'zahl', [2, 60]],
+      ['lautstaerke', 'Lautstärke %', 'prozent'], ['farbe', 'Farbe', 'farbe'], ['nachricht', 'Erste Chatnachricht auf der Karte zeigen', 'haken']],
+    test: () => H.rundruf({ areadox: 'vip', login: 'testuser', name: 'TestUser', avatar: '', nachricht: 'Hallo zusammen!', test: true }) },
+  { ordner: 'werbe-overlay', seite: 'werbung.html', name: 'Werbung', text: 'Einblendungen für Discord, Website & Co., im Wechsel oder per Chatbefehl. Trag zuerst deine eigenen Links ein.', einstellseite: 'einstellungen.html',
+    test: () => H.rundruf({ areadox: 'werbung', test: true }) },
+  { ordner: 'abspann-overlay', seite: 'abspann.html', name: 'Abspann', text: 'Rolltext mit allen, die im Stream dabei waren', stopp: () => H.rundruf({ areadox: 'abspann', aktion: 'stop' }),
+    felder: [['titel', 'Überschrift', 'text'], ['untertitel', 'Untertitel', 'text'], ['schluss', 'Schlusstext', 'text'],
+      ['start', 'Wann starten?', 'wahl', [['szene', 'Wenn die OBS-Szene aktiv wird'], ['laden', 'Beim Laden der Browserquelle'], ['knopf', 'Nur per Test-Knopf']]], ['szene', 'OBS-Szene', 'text'],
+      ['tempo', 'Tempo (px pro Sek.)', 'zahl', [10, 400]], ['groesse', 'Schriftgröße (px)', 'zahl', [14, 80]], ['breite', 'Breite (px)', 'zahl', [400, 1900]],
+      ['farbe', 'Farbe 1', 'farbe'], ['farbe2', 'Farbe 2', 'farbe'], ['zahlen', 'Zahlen zeigen (Bits, Monate, Zuschauer)', 'haken'], ['wiederholen', 'Wiederholen', 'haken']],
+    test: () => H.rundruf({ areadox: 'abspann', aktion: 'start', test: true }) },
+];
+
+function feld([name, titel, art, zusatz], wert) {
+  let ein;
+  if (art === 'wahl') { ein = el('select', { name }); for (const [v, n] of zusatz) ein.append(el('option', { value: v, textContent: n })); ein.value = wert; }
+  else if (art === 'haken') ein = el('input', { name, type: 'checkbox', checked: !!wert });
+  else ein = el('input', { name, type: { zahl: 'number', prozent: 'number', farbe: 'color' }[art] || 'text', autocomplete: 'off',
+    value: art === 'prozent' ? Math.round((wert ?? 0.8) * 100) : wert ?? (art === 'zahl' ? zusatz[2] : zusatz) ?? '' });
+  if (art === 'zahl') { ein.min = zusatz[0]; ein.max = zusatz[1]; ein.required = true; }
+  if (art === 'prozent') { ein.min = 0; ein.max = 100; ein.required = true; }
+  return art === 'haken' ? el('label', { className: 'haken' }, ein, titel) : el('label', {}, titel, ein);
+}
+const wertVon = (ein, art) => art === 'haken' ? ein.checked : art === 'zahl' ? Number(ein.value) : art === 'prozent' ? Number(ein.value) / 100 : ein.value.trim();
+
+async function formular(o) {
+  const datei = o.ordner + '/einstellungen.json', einst = await H.dateien.json(datei, {});
+  const f = el('form', { className: 'felder' }, ...o.felder.map(x => feld(x, einst[x[0]])));
+  if (o.bekannte) {
+    const b = await H.dateien.json('shoutout-overlay/bekannte.json', {});
+    f.append(el('label', { className: 'voll' }, 'Befreundete Streamer, einer pro Zeile. Eigener Text für die Karte nach einem Doppelpunkt',
+      el('textarea', { name: 'bekannte', rows: 5, placeholder: 'kanalname: Mein Lieblings-Streamer!', value: Object.entries(b).map(([k, v]) => v ? `${k}: ${v}` : k).join('\n') })));
+  }
+  f.append(el('div', { className: 'voll' }, el('button', { className: 'haupt', textContent: 'Speichern' })));
+  if (o.sounds) f.append(await soundListe(o));
+  f.onsubmit = versuch(async e => {
+    e.preventDefault();
+    for (const [name, , art] of o.felder) einst[name] = wertVon(f.elements[name], art);
+    if (o.bekannte) {
+      const b = {};
+      for (const z of f.elements.bekannte.value.split('\n')) {
+        const i = z.indexOf(':'), k = H.klein(i < 0 ? z : z.slice(0, i));
+        if (!k) continue;
+        if (!/^[a-z0-9_]{1,25}$/.test(k)) throw new Error('Das ist kein Twitch-Name: ' + k);
+        b[k] = i < 0 ? '' : z.slice(i + 1).trim();
+      }
+      await H.dateien.schreiben('shoutout-overlay/bekannte.json', JSON.stringify(b, null, 2));
+    }
+    await H.dateien.schreiben(datei, JSON.stringify(einst, null, 2));
+    H.sende({ art: 'neuladen', ordner: o.ordner });
+    melde('Gespeichert');
+  });
+  return f;
+}
+async function soundListe(o) {
+  const ordner = o.ordner + '/sounds', box = el('div', { className: 'voll sounds' });
+  const zeichne = async () => {
+    const name = el('input', { placeholder: 'Twitch-Name, leer = für alle', autocomplete: 'off' });
+    const datei = el('input', { type: 'file', accept: '.mp3,audio/mpeg' });
+    datei.onchange = versuch(async () => {
+      const f = datei.files[0], wer = H.klein(name.value) || 'standard';
+      if (!f) return;
+      if (!/\.mp3$/i.test(f.name)) throw new Error('Bitte eine MP3-Datei wählen');
+      if (!/^[a-z0-9_]{1,25}$/.test(wer)) throw new Error('Das ist kein Twitch-Name: ' + wer);
+      if (f.size > 15 * 1024 * 1024) throw new Error('Die Datei ist zu groß (höchstens 15 MB)');
+      await H.dateien.schreiben(`${ordner}/${wer}.mp3`, f);
+      await zeichne(); melde('Sound gespeichert');
+    });
+    const da = (await H.dateien.liste(ordner)).map(n => el('div', {}, el('span', { textContent: n === 'standard.mp3' ? 'für alle' : n.replace(/\.mp3$/, '') }),
+      el('button', { type: 'button', textContent: 'Entfernen', onclick: versuch(async () => { await H.dateien.loeschen(`${ordner}/${n}`); await zeichne(); }) })));
+    box.replaceChildren(el('p', { className: 'leise', style: 'margin:8px 0 4px', textContent: o.sounds + ', sonst der für alle' }), ...da, name, datei);
+  };
+  await zeichne();
+  return box;
+}
+
+function zeichneListe() {
+  for (const o of OVERLAYS) {
+    const karte = el('div', { className: 'karte' }), knoepfe = el('div', { className: 'knoepfe' });
+    knoepfe.append(el('button', { textContent: 'Adresse kopieren', onclick: () => kopieren(H.BASIS + o.ordner + '/' + o.seite) }), el('button', { textContent: 'Testen', onclick: versuch(o.test) }));
+    if (o.stopp) knoepfe.append(el('button', { textContent: 'Stopp', onclick: versuch(o.stopp) }));
+    if (o.einstellseite) knoepfe.append(el('a', { className: 'knopf', href: o.ordner + '/' + o.einstellseite, textContent: 'Einstellen' }));
+    else {
+      let f = null;
+      const b = el('button', { textContent: 'Einstellen', onclick: versuch(async () => {
+        if (f) { f.remove(); f = null; } else karte.append(f = await formular(o));
+        b.setAttribute('aria-expanded', String(!!f)); }) });
+      knoepfe.append(b);
+    }
+    karte.append(el('div', { className: 'kopf' }, el('div', {}, el('b', { textContent: o.name }), el('div', { className: 'leise', textContent: o.text })), knoepfe));
+    $('liste').append(karte);
+  }
+}
+function zeichneZustand() {
+  const k = H.konto(), z = H.zustand();
+  $('punkt').classList.toggle('an', !!(k && z && z.ok));
+  $('zustand').textContent = z && (k || H.kontoRoh()) ? z.text : k ? 'Verbinde mit Twitch …' : 'Nicht angemeldet';
+  $('anmelden').hidden = !!k;
+  $('anmelden').textContent = H.kontoRoh() ? 'Neu anmelden' : 'Mit Twitch anmelden';
+  $('abmelden').hidden = !H.kontoRoh();
+  const h = [];
+  if (k && z && z.hinweise.length) h.push('Nicht verfügbar: ' + z.hinweise.join('; '));
+  $('hinweise').textContent = h.join(' '); $('hinweise').hidden = !h.length;
+}
+
+if (!H) {
+  document.querySelector('main').innerHTML = `<h1>Streamer-Hilfen</h1>
+    <p>Overlays für Twitch und OBS, ohne Zusatzprogramm: Alerts, Chat, Shoutout, VIP-Begrüßung, Werbung und Abspann.</p>
+    <p><a class="knopf haupt" href="https://github.com/areadox/streamer-hilfen/releases/download/streamer-hilfen/streamer-hilfen.zip">Herunterladen (ZIP)</a></p>
+    <p>Danach entpacken und <code>index.html</code> aus dem Ordner öffnen, dort steht der Rest.</p>
+    <p class="leise"><a href="https://github.com/areadox/streamer-hilfen">Anleitung und Quellcode</a></p>`;
+} else {
+  const hier = H.BASIS + 'index.html';
+  $('ausserhalb').hidden = !!window.obsstudio;
+  $('dockadresse').textContent = hier;
+  $('dockkopieren').onclick = () => kopieren(hier);
+  $('anmelden').onclick = versuch(async () => {
+    $('anmelden').disabled = true;
+    try {
+      const login = await H.anmelden(({ code, adresse }) => {
+        $('code').textContent = code; $('codeadresse').href = adresse; $('codekopieren').onclick = () => kopieren(adresse); $('codefeld').hidden = false;
+      });
+      if (login) melde('Angemeldet als ' + login);
+    } finally { $('anmelden').disabled = false; $('codefeld').hidden = true; zeichneZustand(); }
+  });
+  $('abbrechen').onclick = () => { H.abbrechen(); $('codefeld').hidden = true; };
+  $('abmelden').onclick = () => { H.abmelden(); zeichneZustand(); };
+  H.beobachter.add(m => { if (m.art === 'zustand') zeichneZustand(); });
+  zeichneListe(); zeichneZustand();
+  setInterval(zeichneZustand, 30000);
+}
+</script>
+</body>
+</html>

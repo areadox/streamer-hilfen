@@ -10,6 +10,8 @@ Zeigt in OBS eine Karte mit Profilbild, Name, eigener Notiz, zuletzt gespieltem 
 | `sounds/` | optionale Sounds pro Streamer (`sounds/<loginname>.mp3`) |
 | `einstellungen.json` | nur beim Streambot-Server: Szene, Überschrift, Dauer, Lautstärke aus *Overlays → Shoutout → Einstellungen* (URL-Parameter haben Vorrang) |
 
+> **Ohne Server:** Shoutout läuft auch allein in OBS, nur mit einer Twitch-Anmeldung. [Streamer-Hilfen herunterladen und das Dock einrichten](../README.md#ohne-zusatzprogramm-loslegen), dort bei *Shoutout* die Adresse kopieren, testen und einstellen. `!so @name` dürfen Mods und du. Der Rest dieser Anleitung beschreibt den Betrieb mit dem Streambot-Server.
+
 ## Funktionen
 
 - **Befehl `!so @name`** für Mods und dich
