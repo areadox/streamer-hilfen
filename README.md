@@ -70,6 +70,10 @@ Diese Tools haben jeweils ein eigenes Repo mit fertigen Downloads:
 - [Kanalwache](https://github.com/areadox/Kanalwache): schaut automatisch zu, sobald deine Lieblingskanäle live gehen
 - [areadox-blur](https://github.com/areadox/areadox-blur): Weichzeichner-Plugin für OBS
 
+## Unterstützen
+
+Wenn dir die Overlays helfen, freue ich mich über einen Kaffee: [ko-fi.com/areadox](https://ko-fi.com/areadox) – freiwillig und ohne Gegenleistung.
+
 ## Lizenz
 
 Copyright (C) 2026 areadox
