@@ -72,6 +72,10 @@ Each of these tools has its own repo with ready-made downloads:
 - [Kanalwache](https://github.com/areadox/Kanalwache): starts watching automatically as soon as your favourite channels go live
 - [areadox-blur](https://github.com/areadox/areadox-blur): blur plugin for OBS
 
+## Support
+
+If the overlays help you, I'd appreciate a coffee: [ko-fi.com/areadox](https://ko-fi.com/areadox) – voluntary, no strings attached.
+
 ## Licence
 
 Copyright (C) 2026 areadox
