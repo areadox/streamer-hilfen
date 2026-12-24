@@ -1,5 +1,7 @@
 # Streamer-Hilfen (streamer helpers)
 
+[🇩🇪 Deutsch](README.md) · 🇬🇧 English
+
 Small helpers for Twitch streams with OBS by [Areadox Gaming](https://areadox.de/en/). Everything is free of charge and open source.
 
 > The interfaces and settings pages are currently in German. This guide gives the German labels with the English meaning in brackets.
@@ -38,7 +40,7 @@ Good to know:
 | [`vip-overlay`](vip-overlay) | Welcomes VIPs at their first chat message in the stream with profile picture, crown and their own sound | yes, OBS only |
 | [`abspann-overlay`](abspann-overlay) | Transparent end credits with all followers, subscriptions, bits, raids, donations and chatters since the start of the stream | yes, OBS only |
 | [`werbe-overlay`](werbe-overlay) | Promotional inserts for GitHub, Discord, website & co. – rotating automatically or by chat command, with settings page and live preview | yes, OBS only |
-| [`chat-collection`](chat-collection) | Collecting game for Twitch chat (e.g. `!eumel`) with chest animation in OBS, as a standalone program or OBS plugin, without Streamer.bot | yes, separate program |
+| [`chat-collection`](chat-collection/README.en.md) | Collecting game for Twitch chat (e.g. `!eumel`) with chest animation in OBS, as a standalone program or OBS plugin, without Streamer.bot | yes, separate program |
 | [`sound-overlay`](sound-overlay) | Plays sounds from Streambot server actions as a browser source in OBS | no, needs the server |
 | [`roulette-overlay`](roulette-overlay) | Roulette wheel with your own fields: spins after a countdown and shows the drawn field in large type | no, needs the server |
 | [`zaehler-overlay`](zaehler-overlay) | Counters for viewers, followers, subs, bits, donations and more, added up across Twitch, YouTube and Kick | no, needs the server |

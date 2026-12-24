@@ -1,5 +1,7 @@
 # Chat Collection
 
+[🇩🇪 Deutsch](README.md) · 🇬🇧 English
+
 Collecting game for Twitch chat. Viewers type a command (preset: `!eumel`) and draw a random collectible. Rare items come up less often, and some are "shiny". Every draw appears as an animation in OBS and goes into the viewer's collection. It grew out of the "Eumel Collection", which previously ran in StreamElements.
 
 > The program's interface is currently in German.
