@@ -17,7 +17,7 @@ Small helpers for Twitch streams with OBS by [Areadox Gaming](https://areadox.de
 3. In OBS, open **Docks → Custom Browser Docks**, enter `Streamer-Hilfen` as the name and the copied address as the URL, and click **Apply**.
 4. In the new dock, click **Sign in with Twitch** and confirm the code shown at [twitch.tv/activate](https://www.twitch.tv/activate), in the browser or on your phone.
 5. For the overlay you want, click **Copy address** and paste it as the URL of a new **Browser** source in OBS (width 1920, height 1080). **Local file** and *Shutdown source when not visible* stay off.
-6. Click **Test** in the dock. Under **Configure** you change texts, colours, images and sounds.
+6. Click **Test** in the dock. Under **Set up** you change texts, colours, images and sounds.
 
 Good to know:
 
