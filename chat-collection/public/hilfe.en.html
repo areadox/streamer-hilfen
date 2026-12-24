@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chat Collection – Help</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#1f1e24;color:#e8e6ef;font:14px/1.55 "Segoe UI",Arial,sans-serif}
+header{position:sticky;top:0;background:#26252c;border-bottom:1px solid #35343c;padding:10px 18px;display:flex;gap:12px;align-items:center;z-index:2}
+header h1{margin:0;font-size:18px;color:#ffd46b;flex:1}
+header a,header button{background:#3b3946;color:#eee;border:0;border-radius:4px;padding:6px 10px;font:inherit;text-decoration:none;cursor:pointer;white-space:nowrap}
+#q{background:#18171c;border:1px solid #444;color:#eee;border-radius:4px;padding:6px 8px;width:220px}
+select{background:#18171c;border:1px solid #444;color:#eee;border-radius:4px;padding:6px 8px}
+.wrap{display:flex;max-width:1150px;margin:0 auto}
+nav{width:240px;flex:0 0 240px;padding:14px 10px 30px 18px;position:sticky;top:50px;align-self:flex-start;max-height:calc(100vh - 50px);overflow:auto}
+nav a{display:block;color:#bbb;text-decoration:none;padding:3px 6px;border-radius:4px;font-size:13px}
+nav a:hover{background:#2f2e36;color:#fff}
+main{flex:1;padding:10px 22px 60px;min-width:0}
+section{background:#2a2930;border-radius:8px;padding:4px 18px 12px;margin:12px 0}
+h2{color:#ffd46b;font-size:17px;margin:14px 0 6px}
+h3{color:#ffe4a0;font-size:14px;margin:14px 0 4px}
+code,kbd{background:#18171c;border:1px solid #3a3940;border-radius:4px;padding:0 5px;font-family:Consolas,monospace;font-size:12.5px}
+table{border-collapse:collapse;width:100%;margin:6px 0}
+td,th{border-bottom:1px solid #3a3940;padding:5px 6px;text-align:left;vertical-align:top}
+th{color:#999;font-weight:normal}
+.tip{border-left:4px solid #47d16c;background:#23322a;padding:6px 10px;border-radius:4px;margin:8px 0}
+.warn{border-left:4px solid #e5b33b;background:#3a3222;padding:6px 10px;border-radius:4px;margin:8px 0}
+ul,ol{padding-left:22px;margin:6px 0}
+.hidden{display:none}
+@media (max-width:700px){nav{display:none}main{padding:8px}#q{width:120px}}
+</style>
+<script src="/sprache.js"></script>
+</head>
+<body>
+<header>
+  <h1>❓ Chat Collection – Help</h1>
+  <input id="q" type="search" placeholder="Search help …">
+  <select id="sprachwahl" title="Sprache / Language"><option value="">Sprache / Language</option><option value="de">Deutsch</option><option value="en">English</option></select>
+  <a href="#" id="back">← Back</a>
+</header>
+<div class="wrap">
+<nav id="toc"></nav>
+<main id="main">
+
+<section id="ueberblick"><h2>What is Chat Collection?</h2>
+<p>A collecting game for your Twitch chat. Viewers type a command (e.g. <code>!eumel</code>) and draw a random collectible. Rare items come up less often, and some are “shiny”. Every draw appears as an animation in OBS and goes into the viewer's collection.</p>
+<p>There are two editions with the same features:</p>
+<ul>
+<li><b>Program</b> (<code>ChatCollection-x.zip</code>): standalone, with its own window.</li>
+<li><b>OBS plugin</b> (<code>ChatCollection-OBS-Plugin-x.zip</code>): starts and ends with OBS, menu entries under <i>Tools</i>.</li>
+</ul>
+<p>Use only one of the two at a time.</p>
+</section>
+
+<section id="installation"><h2>Installation</h2>
+<h3>Program</h3>
+<ol>
+<li>Unpack the zip into a permanent folder (e.g. <code>Documents\ChatCollection</code>).</li>
+<li>Start <code>ChatCollection.exe</code>. If Windows warns you (“Windows protected your PC”): <i>More info</i> → <i>Run anyway</i>.</li>
+<li>On the very first start the window downloads the WebView2 component from Microsoft once (approx. 2 MB).</li>
+</ol>
+<p>Closing the window or <i>Quit</i> ends the program. Starting it again while it is running brings the window to the front.</p>
+<h3>OBS plugin</h3>
+<ol>
+<li>Close OBS.</li>
+<li>Double-click <code>Installieren.cmd</code> and confirm the admin prompt.</li>
+<li>Start OBS. The Chat Collection entries are now under <i>Tools</i>, and the “Chat Collection” dock is created automatically (restart OBS once if necessary).</li>
+</ol>
+<div class="tip">The plugin needs <b>OBS 33 or newer</b> (Windows, 64-bit). <code>Installieren.cmd</code> checks the version and stops if OBS is older. The standalone program works with every OBS version.</div>
+<p>The plugin is in the new plugin location of OBS: <code>C:\ProgramData\obs-studio\plugins\chat-collection</code>. If OBS shows it as outdated in the plugin overview, there is still an old version in the OBS program folder. <code>Installieren.cmd</code> clears it away automatically. To uninstall, delete the folder above.</p>
+</section>
+
+<section id="obs"><h2>Setting up OBS</h2>
+<table>
+<tr><th>What</th><th>Address</th><th>Note</th></tr>
+<tr><td>Browser source (overlay)</td><td><code>http://127.0.0.1:3456/overlay</code></td><td>Width 1920, height 1080. Tick “Control audio via OBS” so that the sounds go through OBS.</td></tr>
+<tr><td>Dock</td><td><code>http://127.0.0.1:3456/dock</code></td><td>Docks → Custom Browser Docks.</td></tr>
+</table>
+<p>The addresses are also in the program under <i>Set up OBS</i>, with a copy button. In the plugin, <i>Tools → Chat Collection: Insert overlay source</i> creates the source in the current scene automatically.</p>
+<div class="warn">Use only <b>one</b> overlay source. Otherwise every animation runs twice (the status display then warns “several open”).</div>
+</section>
+
+<section id="twitch"><h2>Connecting Twitch</h2>
+<ol>
+<li><i>Settings</i> → <i>Twitch channel</i>: enter your channel name (without #), then <i>Save</i>.</li>
+<li>A green dot at the top shows “Chat: connected to #channel”.</li>
+</ol>
+<p>Without any further details the program only reads the chat, with no sign-in at all. To make it reply in chat as well, see <a href="#chatantworten">Setting up chat replies</a>.</p>
+</section>
+
+<section id="chatantworten"><h2>Setting up chat replies</h2>
+<p>With replies, the program itself writes in your chat, for example:</p>
+<ul>
+<li>the result of a draw (and whether the item is new),</li>
+<li>“wait X more minutes” when a viewer is on cooldown,</li>
+<li>a viewer's collection when they use the collection command (<code>!eumels</code>).</li>
+</ul>
+<p>This needs a Twitch account that does the writing, and a <b>token</b> (a kind of key that is used instead of the password). You never enter your password in the program.</p>
+
+<h3>1. Choose an account</h3>
+<ul>
+<li><b>Your own channel</b>: the easiest way. The replies then appear in chat under your name.</li>
+<li><b>A separate bot account</b> (e.g. <code>eumelbot</code>): looks tidier. Create a second account on Twitch and make it a moderator in your chat (<code>/mod eumelbot</code>) so that it is not held back by slow mode or spam protection.</li>
+</ul>
+
+<h3>2. Get a token</h3>
+<p>The token must have the permissions <code>chat:read</code> and <code>chat:edit</code>. Important: be signed in with <b>the account that is to do the writing</b> (so for a bot, sign in to the browser as the bot first, ideally in a private window).</p>
+<p><b>The easier way:</b> use a token generator for Twitch chat bots, e.g. <code>twitchtokengenerator.com</code>. Choose “Bot Chat Token” there, or the permissions <code>chat:read</code> and <code>chat:edit</code>, confirm on Twitch and copy the <b>access token</b>. This is a third-party service, not one from Twitch.</p>
+<p><b>The way via Twitch itself</b> (a little more work):</p>
+<ol>
+<li>Sign in to <code>dev.twitch.tv/console</code> with your account and choose <i>Register Your Application</i>. Any name, OAuth redirect URL <code>http://localhost</code>, category “Chat Bot”, client type “Public”. Twitch requires two-factor authentication to be active on your account for this.</li>
+<li>Copy the <b>client ID</b> that is shown.</li>
+<li>Open this address in the browser (signed in as the writing account), replacing <code>YOUR_CLIENT_ID</code>:<br>
+<code style="word-break:break-all">https://id.twitch.tv/oauth2/authorize?response_type=token&amp;client_id=YOUR_CLIENT_ID&amp;redirect_uri=http://localhost&amp;scope=chat:read+chat:edit</code></li>
+<li>Click <i>Authorize</i> on Twitch. The browser ends up on an error page, which is normal. The address bar contains <code>#access_token=abc123…&amp;scope=…</code>. The part between <code>access_token=</code> and the next <code>&amp;</code> is your token.</li>
+</ol>
+
+<h3>3. Enter it in the program</h3>
+<ol>
+<li>Expand the section <i>Replies in chat (optional)</i>.</li>
+<li><b>Account name</b>: the Twitch login of the writing account (lower case, without @).</li>
+<li><b>OAuth token</b>: paste the token. With or without <code>oauth:</code> in front, both work.</li>
+<li>Tick <b>Replies active</b> and press <b>Save</b>.</li>
+</ol>
+<p>The top then shows “Chat: connected to #channel · <b>replying</b>”. If it says “· read only”, the account name, the token or the tick is missing. To test it, type <code>!eumel</code> in your own chat. The <b>🎁 Test draw</b> deliberately writes nothing in chat.</p>
+
+<h3>Changing the texts</h3>
+<p>What is written in chat is set under <a href="#spiel">Game</a> → <i>Chat replies</i> (with placeholders such as <code>{user}</code> and <code>{item}</code>). You can change the collection command there or clear it, which turns it off. The texts supplied with the program are German; overwrite them if your chat speaks English.</p>
+
+<h3>Security</h3>
+<ul>
+<li>The token is like a password for the chat. Do not show it to anyone and do not show it on stream.</li>
+<li>It is only stored on your PC in <code>daten\einstellungen.json</code> and only sent to Twitch. The program never displays it again.</li>
+<li><b>Delete token</b> removes it from the program. To invalidate it completely, go to <i>Settings → Connections</i> on Twitch (disconnect the app there).</li>
+<li>Tokens expire at some point. “sign-in failed” then appears: simply get a new token and enter it.</li>
+</ul>
+</section>
+
+<section id="befehle"><h2>Chat commands</h2>
+<table>
+<tr><th>Command</th><th>Effect</th></tr>
+<tr><td><code>!eumel</code></td><td>Draws a collectible (the command can be changed under <i>Game</i>).</td></tr>
+<tr><td><code>!eumels</code></td><td>Shows the viewer's own collection in chat (only with a token; can be changed or turned off under <i>Game</i>).</td></tr>
+</table>
+<p>The cooldown applies per viewer. You as the streamer have no cooldown (this can be turned off).</p>
+</section>
+
+<section id="bedienung"><h2>Top bar</h2>
+<ul>
+<li><b>Chat / Overlay</b>: status dots. Green = everything connected.</li>
+<li><b>🎁 Test draw</b>: shows a draw in the overlay without saving it. Choose the rarity next to it (or shiny) to see every tier.</li>
+<li><b>✖ Remove card</b>: stops the running animation at once and empties the source.</li>
+<li><b>⟳ Reload overlay</b>: reloads the browser source in OBS (e.g. after an update).</li>
+</ul>
+</section>
+
+<section id="einstellungen"><h2>Settings</h2>
+<table>
+<tr><td>Port</td><td>Default 3456. After a change, choose <i>Restart now</i> and update the addresses in OBS.</td></tr>
+<tr><td>Twitch channel</td><td>See <a href="#twitch">Connecting Twitch</a>.</td></tr>
+<tr><td>Cooldown</td><td>Minutes until the same viewer may draw again.</td></tr>
+<tr><td>Display time</td><td>Seconds for which the card stays on screen.</td></tr>
+<tr><td>No cooldown for the streamer</td><td>You can draw as often as you like.</td></tr>
+<tr><td>Sounds in the overlay</td><td>Built-in effect sounds on/off, and volume.</td></tr>
+<tr><td>Sprache / Language</td><td>Deutsch, English or automatic (follows Windows). Applies to the dock, program window and help. You set the texts in the overlay and in chat yourself.</td></tr>
+<tr><td>Reset cooldowns</td><td>All viewers may draw again immediately.</td></tr>
+</table>
+</section>
+
+<section id="animation"><h2>Animation</h2>
+<p>All changes apply immediately; <b>▶ Preview</b> plays a test draw.</p>
+<table>
+<tr><td>Box</td><td>Built-in chest, your own chest (see below) or no box (card only).</td></tr>
+<tr><td>Text above the box</td><td><code>{user}</code> is replaced by the viewer's name. Empty = no text.</td></tr>
+<tr><td>Size, position</td><td>Size and place of the whole animation in the source (in %).</td></tr>
+<tr><td>Fly-in, shaking</td><td>Time until the box lands, and how long it shakes.</td></tr>
+<tr><td>Confetti</td><td>Amount in %, 0 = off.</td></tr>
+<tr><td>Card exit</td><td>Fade out, up/down/left/right, shrink, spin away, and the duration.</td></tr>
+<tr><td>Pause between draws</td><td>Waiting time when several draws are queued.</td></tr>
+<tr><td>Switches</td><td>Card background, rare tiers longer/larger, colour change, flash of light, light rays, shock wave, screen shakes, sparkle, flip card, card floats.</td></tr>
+</table>
+</section>
+
+<section id="truhe"><h2>Your own chest</h2>
+<p><i>Animation → Box → Your own chest (image or video)</i>:</p>
+<ol>
+<li><b>Waiting/shaking</b>: loops for as long as the chest shakes.</li>
+<li><b>Opening</b> (optional): plays once. The card appears afterwards, or already after x seconds (<i>Card appears after</i>).</li>
+</ol>
+<p><b>Best format:</b> WebM with a transparent background (VP9 + alpha channel), square, e.g. 720 × 720. Export it from After Effects, Blender or DaVinci Resolve, for example, or from a PNG image sequence with ffmpeg:</p>
+<p><code>ffmpeg -i chest_%04d.png -c:v libvpx-vp9 -pix_fmt yuva420p chest.webm</code></p>
+<p>Also possible: GIF, PNG/APNG, WEBP, MP4 (without transparency). Up to 50 MB. Turn off “Shake additionally” if your clip already contains the shaking. “Sound from the videos” plays the sound of your clips.</p>
+</section>
+
+<section id="schriften"><h2>Fonts</h2>
+<ul>
+<li><b>Font</b>: name of a font installed on the PC (suggestions appear as you type).</li>
+<li><b>Your own font file</b> (TTF, OTF, WOFF): takes precedence over the font.</li>
+<li><b>Size and colour</b> per text. The size is a maximum: if a text does not fit, it is made smaller automatically.</li>
+<li>Everything bold, rarity in capitals, shadow in four strengths.</li>
+</ul>
+</section>
+
+<section id="items"><h2>Collectibles</h2>
+<ul>
+<li>All items as tiles; search at the top or filter by rarity.</li>
+<li>Click a tile to change the name, <b>rarity</b> and image or to delete it. This is the only place where you decide which rarity an item belongs to.</li>
+<li><b>+ New</b>: create a new item.</li>
+<li>Renaming carries over the viewers' collections. Deleted items no longer count.</li>
+<li>Without an image of its own, the symbol from <i>Game</i> is shown.</li>
+</ul>
+</section>
+
+<section id="spiel"><h2>Game</h2>
+<table>
+<tr><td>Name of the game</td><td>Shown at the top of the program.</td></tr>
+<tr><td>An item is called</td><td>Word for the chat texts (e.g. “Eumel”).</td></tr>
+<tr><td>Commands</td><td>Command for drawing and for the collection (empty = off).</td></tr>
+<tr><td>Symbol</td><td>Shown when an item has no image.</td></tr>
+<tr><td>Shiny chance</td><td>In per cent, independent of the rarity.</td></tr>
+<tr><td>Colours</td><td>Colour of the built-in chest and of the card.</td></tr>
+</table>
+<h3>Rarities</h3>
+<p>Every tier has a name, a colour and a <b>weight</b>. The weight is a ratio: with 45/25/15/10/4/1 the first tier comes up in 45% of draws. The percentages are shown next to it. Top = common, bottom = rare; the animation gets bigger towards the bottom.</p>
+<p>Items are <b>not assigned here</b> but in each item under <a href="#items">Collectibles</a>, with the selection <i>Rarity</i>. Every tier shows how many items it has; <b>Show items</b> jumps to them. For a new tier: <b>+ Rarity</b>, <b>Save game</b>, then choose the new rarity in the items. Tiers without items are not drawn. A tier with items can only be removed once its items have been moved elsewhere.</p>
+<h3>Chat replies and placeholders</h3>
+<table>
+<tr><td><code>{user}</code></td><td>viewer</td><td><code>{item}</code></td><td>item drawn</td></tr>
+<tr><td><code>{rarity}</code></td><td>rarity</td><td><code>{shiny}</code></td><td>shiny text, if shiny</td></tr>
+<tr><td><code>{unique}</code></td><td>the viewer's different items</td><td><code>{total}</code></td><td>items in the game</td></tr>
+<tr><td><code>{minutes}</code></td><td>remaining cooldown</td><td><code>{draws}</code></td><td>total draws</td></tr>
+<tr><td><code>{shinies}</code></td><td>number of shinies</td><td><code>{word}</code>, <code>{trigger}</code></td><td>word, command</td></tr>
+</table>
+<p><b>Export/Import</b> saves a complete game as a .json file. <b>Load Eumel template</b> restores the original Eumel game (collections are kept). The template is in German.</p>
+</section>
+
+<section id="sammlungen"><h2>Collections</h2>
+<p>Ranking of all viewers by number of different items. Clicking a name shows the viewer's complete collection, with missing items greyed out.</p>
+</section>
+
+<section id="daten"><h2>Data, backup, update</h2>
+<table>
+<tr><th></th><th>Program</th><th>Plugin</th></tr>
+<tr><td>Data folder</td><td><code>daten</code> next to ChatCollection.exe</td><td><code>%APPDATA%\ChatCollection\daten</code></td></tr>
+</table>
+<ul>
+<li><code>einstellungen.json</code>: all settings, <code>sammlung.json</code>: all collections, <code>bilder\</code>: images, chest clips, font, <code>protokoll.txt</code>: history and errors (in German).</li>
+<li><b>Backup</b>: copy the folder <code>daten</code> from time to time.</li>
+<li><b>Updating the program</b>: quit the program and copy the new files over the old folder. <code>daten</code> stays.</li>
+<li><b>Updating the plugin</b>: close OBS and run <code>Installieren.cmd</code> of the new version. The old version is replaced, your data is kept.</li>
+<li><b>Moving from program to plugin</b>: copy the folder <code>daten</code> to <code>%APPDATA%\ChatCollection</code>.</li>
+</ul>
+</section>
+
+<section id="probleme"><h2>Solving problems</h2>
+<h3>Chat: not connected</h3>
+<p>Check the channel name (without #, without a link). With a token: “sign-in failed” means that the account name and token do not match or that the token has expired. See <a href="#chatantworten">Setting up chat replies</a>.</p>
+<h3>No replies in chat</h3>
+<p>Does the top say “· read only”? Then check the account name, the token and the tick at <i>Replies active</i>. Test draws never reply in chat. If the bot writes nothing although it says “replying”: make the bot a moderator (slow mode, followers-only, spam protection) and check whether the bot is banned or timed out in the channel.</p>
+<h3>Overlay not open</h3>
+<p>Create a browser source with the right address and the right port; the source must be in a scene. After changing the port, update the address in OBS.</p>
+<h3>Card stays on screen / animation hangs</h3>
+<p>Press <b>✖ Remove card</b>, then <b>⟳ Reload overlay</b>. In the browser source, turn off “Shutdown source when not visible”.</p>
+<h3>Animation runs twice</h3>
+<p>There are two overlay sources (also as a copy in other scenes). Remove one, or insert it as a reference.</p>
+<h3>No sound</h3>
+<p>Tick “Control audio via OBS” in the browser source and check the audio mixer. In the program, check <i>Sounds in the overlay</i> and, for videos, <i>Sound from the videos</i>.</p>
+<h3>Port is in use</h3>
+<p>Another program uses 3456, or Chat Collection is already running (program and plugin at the same time?). Change the port under <i>Settings</i>.</p>
+<h3>Program window stays empty</h3>
+<p>On first start the window needs the internet for the WebView2 component. The button in the window also lets you open the interface in the browser.</p>
+<h3>Plugin does not appear in OBS</h3>
+<p>Check the OBS version (33 or newer). Look for “chat-collection” in <i>Help → Log Files</i>.</p>
+</section>
+
+<p class="muted" id="ver" style="color:#888"></p>
+</main>
+</div>
+<script>
+// Inhaltsverzeichnis
+const toc = document.getElementById('toc');
+document.querySelectorAll('main section').forEach(s => {
+  const a = document.createElement('a'); a.href = '#' + s.id; a.textContent = s.querySelector('h2').textContent; toc.append(a);
+});
+// Suche
+document.getElementById('q').addEventListener('input', e => {
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll('main section').forEach(s => s.classList.toggle('hidden', !!q && !s.textContent.toLowerCase().includes(q)));
+});
+// Zurück: in die Oberfläche, aus der die Hilfe geöffnet wurde
+const from = new URLSearchParams(location.search).get('von') || '/app';
+document.getElementById('back').href = from.startsWith('/') ? from : '/app';
+// aktueller Port und Version
+const port = location.port || '3456';
+document.querySelectorAll('code').forEach(c => { c.textContent = c.textContent.replace('127.0.0.1:3456', '127.0.0.1:' + port); });
+fetch('/api/state').then(r => r.json()).then(s => { document.getElementById('ver').textContent = 'Chat Collection Version ' + s.version; }).catch(() => {});
+</script>
+</body>
+</html>

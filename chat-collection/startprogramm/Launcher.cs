@@ -26,6 +26,10 @@ static class Program
     public static string StartPage = "/app";
     public static Process Server;
 
+    // Meldungen auf Deutsch, wenn Windows deutsch ist, sonst auf Englisch
+    static readonly bool Deutsch = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "de";
+    public static string T(string de, string en) { return Deutsch ? de : en; }
+
     [STAThread]
     static void Main()
     {
@@ -59,7 +63,7 @@ static class Program
         ReadPort();
         if (ServerAlive()) return true;
         string exe = Path.Combine(BaseDir, "programm", "server.exe");
-        if (!File.Exists(exe)) { MessageBox.Show("programm\\server.exe fehlt. Bitte den Ordner vollständig entpacken.", "Chat Collection"); return false; }
+        if (!File.Exists(exe)) { MessageBox.Show(T("programm\\server.exe fehlt. Bitte den Ordner vollständig entpacken.", "programm\\server.exe is missing. Please unpack the whole folder."), "Chat Collection"); return false; }
         var psi = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = DataRoot };
         psi.EnvironmentVariables["EUMEL_BASE_DIR"] = DataRoot;
         psi.EnvironmentVariables["EUMEL_NO_WINDOW"] = "1";
@@ -67,7 +71,7 @@ static class Program
         Server = Process.Start(psi);
         for (int i = 0; i < 100 && !ServerAlive(); i++)
         {
-            if (Server.HasExited) { MessageBox.Show("Der Server konnte nicht starten (Port " + Port + " belegt?). Details stehen in daten\\protokoll.txt.", "Chat Collection"); return false; }
+            if (Server.HasExited) { MessageBox.Show(T("Der Server konnte nicht starten (Port " + Port + " belegt?). Details stehen in daten\\protokoll.txt.", "The server could not start (port " + Port + " in use?). Details are in daten\\protokoll.txt."), "Chat Collection"); return false; }
             Thread.Sleep(100);
         }
         return true;
@@ -118,7 +122,7 @@ static class Program
         if (File.Exists(core) && File.Exists(wf) && File.Exists(loader)) return true;
         Directory.CreateDirectory(Wv2Dir);
         string pkg = Path.Combine(Wv2Dir, "webview2.zip");
-        status("Lade Fenster-Baustein (WebView2, einmalig) …");
+        status(T("Lade Fenster-Baustein (WebView2, einmalig) …", "Downloading the window component (WebView2, once only) …"));
         using (var wc = new WebClient()) wc.DownloadFile("https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2", pkg);
         string arch = Environment.Is64BitProcess ? "win-x64" : "win-x86";
         using (var zip = ZipFile.OpenRead(pkg))
@@ -137,7 +141,7 @@ static class Program
             var e = zip.GetEntry(n);
             if (e != null) { e.ExtractToFile(target, true); return; }
         }
-        throw new FileNotFoundException("Im WebView2-Paket fehlt " + Path.GetFileName(target));
+        throw new FileNotFoundException(T("Im WebView2-Paket fehlt ", "Missing in the WebView2 package: ") + Path.GetFileName(target));
     }
 
     public static Control CreateWebView(string url)
@@ -201,7 +205,7 @@ class MainForm : Form
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Color.FromArgb(31, 30, 36);
         try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
-        info = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Color.FromArgb(255, 212, 107), Font = new Font("Segoe UI", 12f), Text = "Starte …" };
+        info = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Color.FromArgb(255, 212, 107), Font = new Font("Segoe UI", 12f), Text = Program.T("Starte …", "Starting …") };
         Controls.Add(info);
         Shown += (s, e) => Init();
         FormClosing += (s, e) => { if (timer != null) timer.Stop(); Program.Quit(); };
@@ -217,7 +221,7 @@ class MainForm : Form
         try
         {
             Program.EnsureWebView2(Status);
-            if (!Program.WebView2Installed()) throw new Exception("Die WebView2-Laufzeit von Microsoft ist nicht installiert.");
+            if (!Program.WebView2Installed()) throw new Exception(Program.T("Die WebView2-Laufzeit von Microsoft ist nicht installiert.", "The Microsoft WebView2 runtime is not installed."));
             web = Program.CreateWebView(Program.Url(Program.StartPage.StartsWith("/") ? Program.StartPage : "/app"));
             web.Dock = DockStyle.Fill;
             Controls.Add(web);
@@ -233,10 +237,11 @@ class MainForm : Form
     void ShowFallback(string why)
     {
         info.Dock = DockStyle.Top; info.Height = 140;
-        info.Text = "Das eingebaute Fenster ist nicht verfügbar:\n" + why + "\n\nDas Programm läuft trotzdem. Die Oberfläche kannst du im Browser öffnen.";
-        var open = new Button { Text = "Im Browser öffnen", Width = 200, Height = 40, Left = 40, Top = 170, ForeColor = Color.Black, BackColor = Color.WhiteSmoke };
+        info.Text = Program.T("Das eingebaute Fenster ist nicht verfügbar:", "The built-in window is not available:") + "\n" + why + "\n\n" +
+            Program.T("Das Programm läuft trotzdem. Die Oberfläche kannst du im Browser öffnen.", "The program is running anyway. You can open the interface in your browser.");
+        var open = new Button { Text = Program.T("Im Browser öffnen", "Open in browser"), Width = 200, Height = 40, Left = 40, Top = 170, ForeColor = Color.Black, BackColor = Color.WhiteSmoke };
         open.Click += (s, e) => Process.Start(Program.Url("/app"));
-        var quit = new Button { Text = "Beenden", Width = 140, Height = 40, Left = 260, Top = 170, ForeColor = Color.Black, BackColor = Color.WhiteSmoke };
+        var quit = new Button { Text = Program.T("Beenden", "Quit"), Width = 140, Height = 40, Left = 260, Top = 170, ForeColor = Color.Black, BackColor = Color.WhiteSmoke };
         quit.Click += (s, e) => Close();
         Controls.Add(open); Controls.Add(quit);
         Width = 560; Height = 300;

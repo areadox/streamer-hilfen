@@ -5,6 +5,7 @@ bfree
 bzalloc
 bmalloc
 obs_find_module_file
+obs_get_locale
 obs_data_create
 obs_data_set_string
 obs_data_set_int

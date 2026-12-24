@@ -28,7 +28,18 @@ static HANDLE g_watch = NULL;
 static volatile LONG g_unloading = 0;
 
 const char *obs_module_name(void) { return "Chat Collection"; }
-const char *obs_module_description(void) { return "Sammelspiel für den Twitch-Chat"; }
+
+/* Texte folgen der Sprache von OBS: Deutsch oder sonst Englisch */
+static const char *txt(const char *de, const char *en)
+{
+	const char *l = obs_get_locale();
+	return l && strncmp(l, "de", 2) == 0 ? de : en;
+}
+
+const char *obs_module_description(void)
+{
+	return txt("Sammelspiel für den Twitch-Chat", "Collecting game for Twitch chat");
+}
 
 /* ------------------------------------------------------------------ Hilfen */
 static void utf8_to_wide(const char *s, wchar_t *out, int n)
@@ -241,9 +252,10 @@ bool obs_module_load(void)
 	if (start_server())
 		g_watch = CreateThread(NULL, 0, watch_thread, NULL, 0, NULL);
 
-	obs_frontend_add_tools_menu_item("Chat Collection öffnen", open_window, NULL);
-	obs_frontend_add_tools_menu_item("Chat Collection: Overlay-Quelle einfügen", add_overlay, NULL);
-	obs_frontend_add_tools_menu_item("Chat Collection: Hilfe", open_help, NULL);
+	obs_frontend_add_tools_menu_item(txt("Chat Collection öffnen", "Open Chat Collection"), open_window, NULL);
+	obs_frontend_add_tools_menu_item(txt("Chat Collection: Overlay-Quelle einfügen", "Chat Collection: Insert overlay source"),
+					 add_overlay, NULL);
+	obs_frontend_add_tools_menu_item(txt("Chat Collection: Hilfe", "Chat Collection: Help"), open_help, NULL);
 	ensure_dock();
 	return true;
 }

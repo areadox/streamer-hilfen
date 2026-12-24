@@ -100,6 +100,7 @@ jobs:
           mkdir -p $P/programm
           cp out/ChatCollection.exe $P/; cp out/server.exe $P/programm/
           sed "s/{VERSION}/$VERSION/" pakete/programm/LIESMICH.txt > $P/LIESMICH.txt
+          sed "s/{VERSION}/$VERSION/" pakete/programm/README.txt > $P/README.txt
           (cd build/pkg && zip -qr ../../out/ChatCollection-$VERSION.zip ChatCollection)
 
           Q=build/plug/ChatCollection-OBS-Plugin-$VERSION
@@ -109,6 +110,7 @@ jobs:
           cp out/server.exe $Q/plugins/chat-collection/data/programm/
           cp pakete/plugin/Installieren.cmd $Q/
           sed "s/{VERSION}/$VERSION/" pakete/plugin/LIESMICH.txt > $Q/LIESMICH.txt
+          sed "s/{VERSION}/$VERSION/" pakete/plugin/README.txt > $Q/README.txt
           (cd build/plug && zip -qr ../../out/ChatCollection-OBS-Plugin-$VERSION.zip ChatCollection-OBS-Plugin-$VERSION)
 
       - name: Setup bauen (NSIS)
@@ -129,6 +131,16 @@ jobs:
           - \`ChatCollection-OBS-Plugin-$VERSION.zip\`: OBS-Plugin zum Entpacken, mit \`Installieren.cmd\`
 
           Anleitung: [chat-collection](https://github.com/areadox/streamer-hilfen/tree/main/chat-collection). Ausführliche Hilfe im Programm unter „❓ Hilfe“.
+
+          ---
+
+          **English:** Chat Collection $VERSION: collecting game for Twitch chat with a chest animation in OBS. Interface in German and English.
+
+          - \`ChatCollection-Setup-$VERSION.exe\`: **setup** for Windows. You choose the program, the OBS plugin (OBS 33+) or both. Uninstall via the Windows settings.
+          - \`ChatCollection-$VERSION.zip\`: program to unpack, no installation
+          - \`ChatCollection-OBS-Plugin-$VERSION.zip\`: OBS plugin to unpack, with \`Installieren.cmd\`
+
+          Instructions: [chat-collection](https://github.com/areadox/streamer-hilfen/blob/main/chat-collection/README.en.md). Detailed help in the program under “❓ Help”.
           NOTES
           sed -i 's/^          //' build/notes.md
           files="out/ChatCollection-Setup-$VERSION.exe out/ChatCollection-$VERSION.zip out/ChatCollection-OBS-Plugin-$VERSION.zip"

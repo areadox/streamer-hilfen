@@ -11,6 +11,7 @@ header{position:sticky;top:0;background:#26252c;border-bottom:1px solid #35343c;
 header h1{margin:0;font-size:18px;color:#ffd46b;flex:1}
 header a,header button{background:#3b3946;color:#eee;border:0;border-radius:4px;padding:6px 10px;font:inherit;text-decoration:none;cursor:pointer;white-space:nowrap}
 #q{background:#18171c;border:1px solid #444;color:#eee;border-radius:4px;padding:6px 8px;width:220px}
+select{background:#18171c;border:1px solid #444;color:#eee;border-radius:4px;padding:6px 8px}
 .wrap{display:flex;max-width:1150px;margin:0 auto}
 nav{width:240px;flex:0 0 240px;padding:14px 10px 30px 18px;position:sticky;top:50px;align-self:flex-start;max-height:calc(100vh - 50px);overflow:auto}
 nav a{display:block;color:#bbb;text-decoration:none;padding:3px 6px;border-radius:4px;font-size:13px}
@@ -29,11 +30,13 @@ ul,ol{padding-left:22px;margin:6px 0}
 .hidden{display:none}
 @media (max-width:700px){nav{display:none}main{padding:8px}#q{width:120px}}
 </style>
+<script src="/sprache.js"></script>
 </head>
 <body>
 <header>
   <h1>❓ Chat Collection – Hilfe</h1>
   <input id="q" type="search" placeholder="Hilfe durchsuchen …">
+  <select id="sprachwahl" title="Sprache / Language"><option value="">Sprache / Language</option><option value="de">Deutsch</option><option value="en">English</option></select>
   <a href="#" id="back">← Zurück</a>
 </header>
 <div class="wrap">
@@ -160,6 +163,7 @@ ul,ol{padding-left:22px;margin:6px 0}
 <tr><td>Anzeigedauer</td><td>Sekunden, die die Karte stehen bleibt.</td></tr>
 <tr><td>Streamer ohne Cooldown</td><td>Du kannst beliebig oft ziehen.</td></tr>
 <tr><td>Töne im Overlay</td><td>Eingebaute Effekttöne an/aus und Lautstärke.</td></tr>
+<tr><td>Sprache / Language</td><td>Deutsch, English oder automatisch (richtet sich nach Windows). Gilt für Dock, Programmfenster und Hilfe. Texte im Overlay und im Chat stellst du selbst ein.</td></tr>
 <tr><td>Cooldowns zurücksetzen</td><td>Alle Zuschauer dürfen sofort wieder ziehen.</td></tr>
 </table>
 </section>
@@ -267,7 +271,7 @@ ul,ol{padding-left:22px;margin:6px 0}
 <h3>Programmfenster bleibt leer</h3>
 <p>Beim ersten Start braucht das Fenster Internet für den WebView2-Baustein. Über den Knopf im Fenster lässt sich die Oberfläche auch im Browser öffnen.</p>
 <h3>Plugin erscheint nicht in OBS</h3>
-<p>OBS-Version prüfen (30 oder neuer). In <i>Hilfe → Protokolldateien</i> nach „chat-collection“ suchen.</p>
+<p>OBS-Version prüfen (33 oder neuer). In <i>Hilfe → Protokolldateien</i> nach „chat-collection“ suchen.</p>
 </section>
 
 <p class="muted" id="ver" style="color:#888"></p>

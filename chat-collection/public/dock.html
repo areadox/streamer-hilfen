@@ -82,6 +82,7 @@ body.app #log{max-height:320px}
 .url{display:flex;gap:6px;margin:6px 0}.url input{flex:1;font-family:Consolas,monospace}
 @media (max-width:700px){body.app #cols{display:block}}
 </style>
+<script src="/sprache.js"></script>
 </head>
 <body>
 <div id="appHead"><h1 id="gameTitle">🎁 Chat Collection</h1><span class="muted" id="ver"></span><a class="helpBtn" href="/hilfe?von=/app">❓ Hilfe</a><button id="quitBtn">Beenden</button></div>
@@ -114,6 +115,7 @@ body.app #log{max-height:320px}
     <div class="row"><label for="duration">Anzeigedauer (Sek.)</label><input type="number" id="duration" min="2"></div>
     <div class="row"><label for="bcNoCd">Streamer ohne Cooldown</label><input type="checkbox" id="bcNoCd"></div>
     <div class="row"><label for="sound">Töne im Overlay</label><input type="checkbox" id="sound"><input type="range" id="volume" min="0" max="100" style="width:110px" title="Lautstärke"></div>
+    <div class="row"><label for="sprachwahl">Sprache / Language</label><select id="sprachwahl"><option value="">automatisch</option><option value="de">Deutsch</option><option value="en">English</option></select></div>
     <div class="row"><button id="saveBtn">Speichern</button><button id="resetCd">Cooldowns zurücksetzen</button></div>
   </div>
 </details>
@@ -315,7 +317,7 @@ function setStatus(s) {
 
 function addLog(e) {
   const d = document.createElement('div');
-  d.textContent = new Date(e.t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + '  ' + e.text;
+  d.append(new Date(e.t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + '  ', e.text);
   $('log').prepend(d);
   while ($('log').children.length > 100) $('log').lastChild.remove();
 }

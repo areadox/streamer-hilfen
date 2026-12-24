@@ -4,6 +4,8 @@
 
 Sammelspiel für den Twitch-Chat. Zuschauer tippen einen Befehl (voreingestellt `!eumel`) und ziehen ein zufälliges Sammelitem. Seltene Items kommen seltener, manche sind „Shiny“. Jede Ziehung erscheint als Animation in OBS und landet in der Sammlung des Zuschauers. Entstanden aus der „Eumel Collection“, die vorher in StreamElements lief.
 
+> Oberfläche, Hilfe und Setup gibt es auf Deutsch und Englisch. Das Programm richtet sich nach der Windows-Sprache; umstellen lässt es sich im Programm unter *Einstellungen → Sprache / Language*. Spielvorlage und mitgelieferte Chat-Texte sind deutsch und frei änderbar.
+
 ![Vorschau](vorschau.jpg)
 
 Es gibt zwei Ausgaben mit denselben Funktionen. Nutze nur eine davon gleichzeitig.
@@ -44,11 +46,12 @@ In OBS dann eine Browserquelle `http://127.0.0.1:3456/overlay` mit 1920 × 1080 
 | `server.js` | Server ohne Abhängigkeiten (Node.js 22): Twitch-Chat über IRC, Spiel, Einstellungen, Overlay per Server-Sent Events |
 | `public/overlay.html` | OBS-Browserquelle mit der Animation |
 | `public/dock.html` | Bedienung, als OBS-Dock (`/dock`) und im Programmfenster (`/app`) |
-| `public/hilfe.html` | Hilfe (`/hilfe`) |
+| `public/hilfe.html`, `public/hilfe.en.html` | Hilfe auf Deutsch und Englisch (`/hilfe`) |
+| `public/sprache.js` | englische Fassung von Dock und Programmfenster, übersetzt wird im Browser |
 | `startprogramm/` | `ChatCollection.exe`: kleines Windows-Fenster (C#, WebView2), startet den Server |
 | `obs-plugin/` | OBS-Plugin in C ohne Qt, startet den Server mit OBS |
 | `installer/` | Setup (NSIS) mit Auswahl Programm / OBS-Plugin |
-| `pakete/` | LIESMICH-Dateien und `Installieren.cmd` für die Zips |
+| `pakete/` | LIESMICH-/README-Dateien und `Installieren.cmd` für die Zips |
 
 Zum Ausprobieren ohne Windows-Build reicht `node server.js`, dann `http://127.0.0.1:3456/app` im Browser öffnen.
 

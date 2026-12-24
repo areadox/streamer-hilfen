@@ -7,6 +7,8 @@
  "assets": {
   "dock.html": "public/dock.html",
   "overlay.html": "public/overlay.html",
-  "hilfe.html": "public/hilfe.html"
+  "hilfe.html": "public/hilfe.html",
+  "hilfe.en.html": "public/hilfe.en.html",
+  "sprache.js": "public/sprache.js"
  }
 }

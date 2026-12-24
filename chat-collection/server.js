@@ -40,6 +40,14 @@ function asset(name) {
   return fs.readFileSync(path.join(__dirname, 'public', name), 'utf8');
 }
 
+// Hilfe auf Englisch? Cookie "sprache" (Wahl in Dock, Programmfenster oder Hilfe), sonst Browsersprache, ohne Angabe Deutsch
+function istEnglisch(req) {
+  const wahl = /(?:^|;\s*)sprache=(de|en)/.exec(req.headers.cookie || '');
+  if (wahl) return wahl[1] === 'en';
+  const sprache = (req.headers['accept-language'] || '').trim();
+  return sprache !== '' && !/^de/i.test(sprache);
+}
+
 // ---------------------------------------------------------------- Spiel-Vorlage (Eumel, aus dem Original-Widget)
 const EUMEL_PRESET = {
   name: 'Eumel Collection',
@@ -580,7 +588,11 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && p === '/hilfe') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-      return res.end(asset('hilfe.html'));
+      return res.end(asset(istEnglisch(req) ? 'hilfe.en.html' : 'hilfe.html'));
+    }
+    if (req.method === 'GET' && p === '/sprache.js') {
+      res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(asset('sprache.js'));
     }
     if (req.method === 'GET' && p === '/app') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });

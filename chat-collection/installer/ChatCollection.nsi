@@ -38,7 +38,7 @@ VIAddVersionKey "LegalCopyright" "GPL-3.0"
 !define MUI_COMPONENTSPAGE_SMALLDESC
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_FUNCTION StartProgram
-!define MUI_FINISHPAGE_RUN_TEXT "Chat Collection jetzt starten"
+!define MUI_FINISHPAGE_RUN_TEXT "$(StartJetzt)"
 !define MUI_FINISHPAGE_RUN_NOTCHECKED
 
 !insertmacro MUI_PAGE_WELCOME
@@ -49,7 +49,31 @@ VIAddVersionKey "LegalCopyright" "GPL-3.0"
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
+; Die erste Sprache gilt, wenn Windows weder deutsch noch englisch ist
+!insertmacro MUI_LANGUAGE "English"
 !insertmacro MUI_LANGUAGE "German"
+
+; ------------------------------------------------------------ Texte
+!macro TEXT NAME DE EN
+  LangString ${NAME} ${LANG_GERMAN} "${DE}"
+  LangString ${NAME} ${LANG_ENGLISH} "${EN}"
+!macroend
+!insertmacro TEXT "StartJetzt" "Chat Collection jetzt starten" "Start Chat Collection now"
+!insertmacro TEXT "Nur64" "Chat Collection braucht ein 64-Bit-Windows." "Chat Collection needs 64-bit Windows."
+!insertmacro TEXT "SecProgName" "Programm (eigenes Fenster)" "Program (its own window)"
+!insertmacro TEXT "SecPlugName" "OBS-Plugin (braucht OBS 33+)" "OBS plugin (needs OBS 33+)"
+!insertmacro TEXT "SecDeskName" "Verknüpfung auf dem Desktop" "Desktop shortcut"
+!insertmacro TEXT "ProgLaeuft" "Chat Collection läuft noch. Bitte das Programmfenster schließen und auf Wiederholen klicken." "Chat Collection is still running. Please close the program window and click Retry."
+!insertmacro TEXT "ObsLaeuft" "OBS läuft noch. Bitte OBS schließen und auf Wiederholen klicken." "OBS is still running. Please close OBS and click Retry."
+!insertmacro TEXT "ObsZuAlt" "Gefunden: OBS $ObsMajor. Das Plugin braucht OBS 33 oder neuer und wird übersprungen. Bitte OBS aktualisieren oder das Programm verwenden." "Found: OBS $ObsMajor. The plugin needs OBS 33 or newer and will be skipped. Please update OBS or use the program."
+!insertmacro TEXT "HilfeName" "Chat Collection Hilfe" "Chat Collection Help"
+!insertmacro TEXT "DatenOrt" "Deine Daten liegen in $DataDir" "Your data is in $DataDir"
+!insertmacro TEXT "SecProgText" "Eigenes Fenster, läuft mit jeder OBS-Version. Startmenü-Eintrag „Chat Collection“." "Its own window, works with every OBS version. Start menu entry “Chat Collection”."
+!insertmacro TEXT "SecPlugText" "Startet und endet mit OBS, Einträge unter Werkzeuge, Dock wird angelegt. Braucht OBS 33 oder neuer." "Starts and ends with OBS, entries under Tools, dock is created. Needs OBS 33 or newer."
+!insertmacro TEXT "SecDeskText" "Desktop-Verknüpfung für das Programm." "Desktop shortcut for the program."
+!insertmacro TEXT "un.ProgLaeuft" "Chat Collection läuft noch. Bitte schließen und auf Wiederholen klicken." "Chat Collection is still running. Please close it and click Retry."
+!insertmacro TEXT "un.ObsLaeuft" "OBS läuft noch. Bitte OBS schließen und auf Wiederholen klicken." "OBS is still running. Please close OBS and click Retry."
+!insertmacro TEXT "un.Entfernt" "Chat Collection wurde entfernt. Deine Daten (Einstellungen, Sammelitems, Sammlungen) liegen weiter in $APPDATA\ChatCollection." "Chat Collection has been removed. Your data (settings, collectibles, collections) is still in $APPDATA\ChatCollection."
 
 Var ObsDir
 Var ObsMajor
@@ -89,7 +113,7 @@ FunctionEnd
 
 Function .onInit
   ${IfNot} ${RunningX64}
-    MessageBox MB_ICONSTOP "Chat Collection braucht ein 64-Bit-Windows."
+    MessageBox MB_ICONSTOP "$(Nur64)"
     Abort
   ${EndIf}
   SetShellVarContext current
@@ -118,8 +142,8 @@ Function StartProgram
 FunctionEnd
 
 ; ------------------------------------------------------------ Abschnitte
-Section "Programm (eigenes Fenster)" SecProg
-  !insertmacro WaitClosed "ChatCollection.exe" "Chat Collection läuft noch. Bitte das Programmfenster schließen und auf Wiederholen klicken."
+Section "$(SecProgName)" SecProg
+  !insertmacro WaitClosed "ChatCollection.exe" "$(ProgLaeuft)"
   SetShellVarContext current
   SetOutPath "$INSTDIR"
   File "${STAGE}\ChatCollection.exe"
@@ -128,18 +152,18 @@ Section "Programm (eigenes Fenster)" SecProg
   File "${STAGE}\server.exe"
   CreateDirectory "$DataDir"
   CreateShortcut "$SMPROGRAMS\Chat Collection.lnk" "$INSTDIR\ChatCollection.exe" '--basis "$DataDir"' "$INSTDIR\icon.ico"
-  CreateShortcut "$SMPROGRAMS\Chat Collection Hilfe.lnk" "$INSTDIR\ChatCollection.exe" '--basis "$DataDir" --seite /hilfe' "$INSTDIR\icon.ico"
+  CreateShortcut "$SMPROGRAMS\$(HilfeName).lnk" "$INSTDIR\ChatCollection.exe" '--basis "$DataDir" --seite /hilfe' "$INSTDIR\icon.ico"
   WriteRegStr HKLM "${UNINST_KEY}" "Programm" "1"
 SectionEnd
 
-Section "OBS-Plugin (braucht OBS 33+)" SecPlug
+Section "$(SecPlugName)" SecPlug
   ${If} $ObsDir != ""
   ${AndIf} $ObsMajor > 0
   ${AndIf} $ObsMajor < 33
-    MessageBox MB_ICONEXCLAMATION "Gefunden: OBS $ObsMajor. Das Plugin braucht OBS 33 oder neuer und wird übersprungen. Bitte OBS aktualisieren oder das Programm verwenden."
+    MessageBox MB_ICONEXCLAMATION "$(ObsZuAlt)"
     Goto plugEnd
   ${EndIf}
-  !insertmacro WaitClosed "obs64.exe" "OBS läuft noch. Bitte OBS schließen und auf Wiederholen klicken."
+  !insertmacro WaitClosed "obs64.exe" "$(ObsLaeuft)"
   ReadEnvStr $R9 "ProgramData"
   StrCpy $R9 "$R9\obs-studio\plugins\chat-collection"
   ; alte Version am veralteten Ort im OBS-Programmordner entfernen
@@ -158,7 +182,7 @@ Section "OBS-Plugin (braucht OBS 33+)" SecPlug
   plugEnd:
 SectionEnd
 
-Section "Verknüpfung auf dem Desktop" SecDesk
+Section "$(SecDeskName)" SecDesk
   ${If} ${SectionIsSelected} ${SecProg}
     SetShellVarContext current
     CreateShortcut "$DESKTOP\Chat Collection.lnk" "$INSTDIR\ChatCollection.exe" '--basis "$DataDir"' "$INSTDIR\icon.ico"
@@ -177,19 +201,19 @@ Section "-Abschluss"
   WriteRegStr HKLM "${UNINST_KEY}" "UninstallString" '"$INSTDIR\Deinstallieren.exe"'
   WriteRegDWORD HKLM "${UNINST_KEY}" "NoModify" 1
   WriteRegDWORD HKLM "${UNINST_KEY}" "NoRepair" 1
-  DetailPrint "Deine Daten liegen in $DataDir"
+  DetailPrint "$(DatenOrt)"
 SectionEnd
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecProg} "Eigenes Fenster, läuft mit jeder OBS-Version. Startmenü-Eintrag „Chat Collection“."
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecPlug} "Startet und endet mit OBS, Einträge unter Werkzeuge, Dock wird angelegt. Braucht OBS 33 oder neuer."
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecDesk} "Desktop-Verknüpfung für das Programm."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecProg} "$(SecProgText)"
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecPlug} "$(SecPlugText)"
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecDesk} "$(SecDeskText)"
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
 ; ------------------------------------------------------------ Deinstallation
 Section "Uninstall"
-  !insertmacro WaitClosed "obs64.exe" "OBS läuft noch. Bitte OBS schließen und auf Wiederholen klicken."
-  !insertmacro WaitClosed "ChatCollection.exe" "Chat Collection läuft noch. Bitte schließen und auf Wiederholen klicken."
+  !insertmacro WaitClosed "obs64.exe" "$(un.ObsLaeuft)"
+  !insertmacro WaitClosed "ChatCollection.exe" "$(un.ProgLaeuft)"
   SetShellVarContext current
   ReadRegStr $R9 HKLM "${UNINST_KEY}" "Plugin"
   ${If} $R9 != ""
@@ -197,6 +221,7 @@ Section "Uninstall"
   ${EndIf}
   Delete "$SMPROGRAMS\Chat Collection.lnk"
   Delete "$SMPROGRAMS\Chat Collection Hilfe.lnk"
+  Delete "$SMPROGRAMS\Chat Collection Help.lnk"
   Delete "$DESKTOP\Chat Collection.lnk"
   Delete "$INSTDIR\ChatCollection.exe"
   Delete "$INSTDIR\icon.ico"
@@ -204,5 +229,5 @@ Section "Uninstall"
   Delete "$INSTDIR\Deinstallieren.exe"
   RMDir "$INSTDIR"
   DeleteRegKey HKLM "${UNINST_KEY}"
-  MessageBox MB_ICONINFORMATION "Chat Collection wurde entfernt. Deine Daten (Einstellungen, Sammelitems, Sammlungen) liegen weiter in $APPDATA\ChatCollection."
+  MessageBox MB_ICONINFORMATION "$(un.Entfernt)"
 SectionEnd

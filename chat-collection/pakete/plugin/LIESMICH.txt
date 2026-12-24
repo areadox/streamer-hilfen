@@ -31,6 +31,7 @@ IN OBS
   Sonst von Hand: Docks > Benutzerdefinierte Browser-Docks, URL http://127.0.0.1:3456/dock
 - Port ändern: im Programmfenster unter Einstellungen; das Plugin startet den Server neu.
   Danach Overlay-Quelle und Dock-Adresse anpassen und das Programmfenster neu öffnen.
+- Sprache: im Programmfenster oder Dock unter Einstellungen, "Sprache / Language".
 
 DEINSTALLIEREN
 Den Ordner C:\ProgramData\obs-studio\plugins\chat-collection löschen.
