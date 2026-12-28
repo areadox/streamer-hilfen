@@ -7,8 +7,9 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 
-const VERSION = '0.0.12';
+const VERSION = '0.0.13';
 process.title = 'Chat Collection';
 
 // ---------------------------------------------------------------- Pfade
@@ -207,6 +208,9 @@ const DEFAULT_CONFIG = {
   broadcasterNoCooldown: true,
   sound: true,            // Töne im Overlay
   volume: 60,
+  serverUrl: '',          // optional: Simulat-Streamer-Server (ws://…), leer = läuft allein
+  serverPassword: '',     // WebSocket-Passwort des Servers
+  serverChat: true,       // Chat über den Server lesen und beantworten (Twitch, YouTube, Kick)
 };
 
 function readJson(file, fallback) {
@@ -234,6 +238,7 @@ function saveConfig() { writeJson(CONFIG_FILE, config); }
 // db.users[login] = { name, total, shinies, cards: { 'Keks-Eumel': { count, shiny } }, lastDraw }
 let db = readJson(DB_FILE, null);
 if (!db || typeof db.users !== 'object') db = { users: {} };
+db.users = Object.assign(Object.create(null), db.users);   // Namen kommen von außen
 let saveTimer = null;
 function saveDb() {
   clearTimeout(saveTimer);
@@ -382,7 +387,7 @@ function addLog(text) {
 // ---------------------------------------------------------------- Ziehung
 const cooldowns = new Map(); // login -> Zeitpunkt der letzten Ziehung
 
-function performDraw(login, displayName, { test = false, tier } = {}) {
+function performDraw(login, displayName, { test = false, tier, plattform = 'twitch' } = {}) {
   const card = draw(tier);
   if (!card) { addLog('Keine Ziehung möglich: keine Seltenheit mit Gewicht und Items.'); return { error: 'Keine Seltenheit hat Gewicht und Items.' }; }
   let info = { isNew: false, unique: 0 };
@@ -401,12 +406,13 @@ function performDraw(login, displayName, { test = false, tier } = {}) {
   if (!test) {
     const vars = { user: displayName, item: card.name, rarity: card.rarity, shiny: card.shiny ? g.shinyLabel + ' ' : '',
       unique: info.unique, total: allItems().length, word: g.itemWord, trigger: g.trigger, shinyLabel: g.shinyLabel };
-    say(fill(g.texts.drawn, vars) + (info.isNew ? fill(g.texts.newItem, vars) : ''));
+    say(fill(g.texts.drawn, vars) + (info.isNew ? fill(g.texts.newItem, vars) : ''), plattform);
+    meldeZiehung(login, displayName, card, info, plattform);
   }
   return payload;
 }
 
-function handleChat(tags, message) {
+function handleChat(tags, message, plattform = 'twitch') {
   const g = config.game;
   const lower = message.trim().toLowerCase();
   const login = (tags.login || '').toLowerCase();
@@ -418,7 +424,7 @@ function handleChat(tags, message) {
   if (g.collectionTrigger && lower === g.collectionTrigger.toLowerCase()) {
     const u = db.users[login];
     say(u ? fill(g.texts.collection, { ...baseVars, unique: uniqueOwned(u), draws: u.total, shinies: u.shinies })
-          : fill(g.texts.empty, baseVars));
+          : fill(g.texts.empty, baseVars), plattform);
     return;
   }
   if (lower !== g.trigger.toLowerCase()) return;
@@ -430,11 +436,11 @@ function handleChat(tags, message) {
   if (left > 0 && !(isBroadcaster && config.broadcasterNoCooldown)) {
     const min = Math.ceil(left / 60000);
     addLog(`${name}: Cooldown, noch ${min} Min.`);
-    say(fill(g.texts.cooldown, { ...baseVars, minutes: min }));
+    say(fill(g.texts.cooldown, { ...baseVars, minutes: min }), plattform);
     return;
   }
   cooldowns.set(login, Date.now());
-  performDraw(login, name);
+  performDraw(login, name, { plattform });
 }
 
 // ---------------------------------------------------------------- Twitch-Chat (IRC über WebSocket)
@@ -447,7 +453,13 @@ let sayQueue = [];
 
 function setStatus(s) { chatStatus = s; broadcast('status', statusPayload()); }
 function statusPayload() {
-  return { chat: chatStatus, channel: config.channel, canReply: authed, overlays: overlayCount() };
+  const ueberServer = twitchUeberServer();
+  return {
+    chat: ueberServer ? `verbunden über den Server${srv.kanal ? ' mit #' + srv.kanal : ''}` : chatStatus,
+    channel: config.channel || (ueberServer ? srv.kanal || 'server' : ''),
+    canReply: ueberServer ? config.chatReplies : authed,
+    overlays: overlayCount(), server: srv.status, serverOk: srv.bereit,
+  };
 }
 
 function parseIrc(line) {
@@ -480,6 +492,7 @@ function connectChat() {
   clearTimeout(reconnectTimer);
   if (ws) { try { ws.onclose = null; ws.close(); } catch {} ws = null; }
   authed = false;
+  if (twitchUeberServer()) { setStatus('getrennt'); return; }   // Twitch kommt schon über den Server
   const channel = (config.channel || '').trim().toLowerCase().replace(/^#/, '');
   if (!channel) { setStatus('kein Kanal eingestellt'); return; }
   setStatus('verbinde …');
@@ -509,7 +522,7 @@ function connectChat() {
           if (m.prefix.startsWith((authed ? user : 'justinfan'))) {
             setStatus('verbunden mit #' + channel);
             addLog(`Mit #${channel} verbunden${authed ? ' (Antworten im Chat aktiv)' : ' (nur lesen)'}.`);
-            const q = sayQueue; sayQueue = []; q.forEach(say);
+            const q = sayQueue; sayQueue = []; q.forEach(t => say(t));
           }
           break;
         case 'NOTICE':
@@ -538,7 +551,12 @@ function connectChat() {
 }
 
 let lastSay = 0;
-function say(text) {
+function say(text, plattform = 'twitch') {
+  if (config.chatReplies && srv.bereit && config.serverChat && (plattform !== 'twitch' || srv.twitch)) {
+    srvSenden({ request: 'SendMessage', id: 'chat', platform: plattform, bot: true, message: text });
+    return;
+  }
+  if (plattform !== 'twitch') return;
   if (!config.chatReplies || !config.botToken || !config.botUser) return;
   if (!ws || !authed || ws.readyState !== 1) { if (sayQueue.length < 5) sayQueue.push(text); return; }
   // einfache Drosselung: max. 1 Nachricht pro 1,2 s
@@ -547,6 +565,163 @@ function say(text) {
   setTimeout(() => {
     if (ws && ws.readyState === 1) ws.send(`PRIVMSG #${config.channel.toLowerCase().replace(/^#/, '')} :${text}`);
   }, wait);
+}
+
+// ---------------------------------------------------------------- Simulat-Streamer-Server (optional)
+// Spricht das WebSocket-Protokoll von Streamer.bot. Ohne Adresse passiert hier nichts. Fällt der Server
+// aus, liest das Programm den Twitch-Chat wieder selbst mit.
+const srv = { ws: null, status: 'aus', bereit: false, twitch: false, kanal: '', timer: null, puls: null, wartet: 0, pause: 2000, fehler: '', stand: '' };
+const SERVER_CHAT = { Twitch: ['ChatMessage'], YouTube: ['Message'], Kick: ['ChatMessage'] };
+
+function twitchUeberServer() { return srv.bereit && srv.twitch && config.serverChat; }
+function serverAdresse(text) {
+  let u = String(text || '').trim();
+  if (!u) return '';
+  u = u.replace(/^http(s?):\/\//i, 'ws$1://');
+  if (!/^wss?:\/\//i.test(u)) u = 'ws://' + u;
+  let url;
+  try { url = new URL(u); } catch { throw new Error('Die Adresse des Servers ist ungültig.'); }
+  url.hash = '';
+  return url.href;
+}
+function srvSenden(daten) {
+  if (srv.ws && srv.ws.readyState === 1) srv.ws.send(JSON.stringify(daten));
+}
+function srvStatus(s) { srv.status = s; broadcast('status', statusPayload()); }
+
+function connectServer() {
+  clearTimeout(srv.timer);
+  srvTrennen();
+  srv.fehler = '';
+  if (!config.serverUrl) { srvStatus('aus'); return; }
+  srvStatus('verbinde …');
+  let sock;
+  try { sock = new WebSocket(config.serverUrl); } catch (e) { srvStatus('Adresse ungültig'); return; }
+  srv.ws = sock;
+  // Antwortet niemand, nicht ewig warten
+  srv.puls = setTimeout(() => srvWeg(sock), 10000);
+  sock.onmessage = ev => {
+    if (srv.ws !== sock) return;
+    let d;
+    try { d = JSON.parse(ev.data); } catch { return; }
+    try { srvNachricht(sock, d); } catch (e) { console.error(e); }
+  };
+  sock.onerror = () => {};
+  sock.onclose = () => srvWeg(sock);
+}
+function srvTrennen() {
+  clearTimeout(srv.puls); clearInterval(srv.puls);
+  const alt = srv.ws;
+  Object.assign(srv, { ws: null, puls: null, bereit: false, twitch: false, kanal: '', wartet: 0, stand: '' });
+  if (alt) { alt.onclose = alt.onmessage = null; try { alt.close(); } catch {} }
+}
+function srvWeg(sock) {
+  if (srv.ws !== sock) return;
+  const war = srv.bereit;
+  srvTrennen();
+  if (war) { srv.pause = 2000; addLog('Verbindung zum Server getrennt.'); }
+  srvStatus(srv.fehler || `getrennt, neuer Versuch in ${Math.round(srv.pause / 1000)} s`);
+  srv.timer = setTimeout(connectServer, srv.pause);
+  srv.pause = Math.min(srv.pause * 2, 60000);
+  chatQuelle();
+}
+// Twitch entweder über den Server oder selbst lesen, nie beides (sonst zählt jede Nachricht doppelt)
+function chatQuelle() {
+  if (twitchUeberServer()) {
+    clearTimeout(reconnectTimer);
+    if (ws) connectChat(); else broadcast('status', statusPayload());
+  } else if (!ws) { reconnectDelay = 2000; connectChat(); }
+  else broadcast('status', statusPayload());
+}
+
+function srvNachricht(sock, d) {
+  if (d.request === 'Hello') {
+    const a = d.authentication;
+    if (!a) return srvAnfang();
+    if (!config.serverPassword) { srv.fehler = 'Der Server verlangt ein Passwort'; return srvWeg(sock); }
+    const h = s => crypto.createHash('sha256').update(s).digest('base64');
+    return srvSenden({ request: 'Authenticate', id: 'auth', authentication: h(h(config.serverPassword + a.salt) + a.challenge) });
+  }
+  if (d.id === 'auth') {
+    if (d.status === 'ok') return srvAnfang();
+    srv.fehler = 'Passwort des Servers stimmt nicht';
+    return srvWeg(sock);
+  }
+  if (d.id === 'kanal') {
+    srv.wartet = 0;
+    const b = d.platforms && d.platforms.twitch;
+    const kanal = b ? String(b.broadcastUserName || b.login || b.userLogin || b.name || '').toLowerCase() : '';
+    const neu = !srv.bereit, war = srv.twitch;
+    srv.twitch = !!b; srv.kanal = kanal;
+    if (neu) {
+      clearTimeout(srv.puls);
+      srv.puls = setInterval(srvPuls, 30000);
+      srv.bereit = true; srv.pause = 2000;
+      srvStatus('verbunden');
+      addLog('Mit dem Server verbunden.');
+      if (config.serverChat && kanal && config.channel && kanal !== config.channel) addLog(`Achtung: Der Server gehört zu #${kanal}, hier ist #${config.channel} eingestellt.`);
+      srvStand();
+    }
+    if (neu || war !== srv.twitch) chatQuelle();
+    return;
+  }
+  if (d.id === 'chat' && d.status === 'error') return addLog('Der Server konnte die Antwort nicht in den Chat schreiben: ' + (d.error || ''));
+  if (!d.event || !srv.bereit) return;
+  const { source, type } = d.event, data = d.data || {};
+  if (source === 'General' && type === 'Custom') return srvBefehl(data.chatcollection);
+  if (config.serverChat && SERVER_CHAT[source] && SERVER_CHAT[source].includes(type)) {
+    if (source === 'Twitch' && !srv.twitch) return;
+    const m = data.message || {}, u = data.user || {};
+    const login = m.username || u.login;
+    if (!login) return;
+    // Rolle 4 = Kanalinhaber, wie bei Streamer.bot
+    const chef = m.isBroadcaster === true || Number(m.role) === 4;
+    handleChat({ login, 'display-name': m.displayName || u.name || login, badges: chef ? 'broadcaster/1' : '' },
+      String(m.message ?? data.text ?? ''), source.toLowerCase());
+  }
+}
+function srvAnfang() {
+  srvSenden({ request: 'Subscribe', id: 'abo', events: { General: ['Custom'], ...(config.serverChat ? SERVER_CHAT : {}) } });
+  srvSenden({ request: 'GetBroadcaster', id: 'kanal' });
+}
+// Lebenszeichen, nebenbei erfährt das Programm, ob Twitch am Server angemeldet ist
+function srvPuls() {
+  if (srv.wartet++ > 0) return srvWeg(srv.ws);
+  srvSenden({ request: 'GetBroadcaster', id: 'kanal' });
+}
+// Zeigt sich auf dem Server unter „Dienste“
+function srvStand() {
+  if (!srv.bereit) return;
+  const stand = config.game.name + (overlayCount() ? ', Overlay aktiv' : ', Overlay nicht geöffnet');
+  if (stand === srv.stand) return;
+  srv.stand = stand;
+  srvSenden({ request: 'ToolAnmelden', id: 'tool', tool: 'chat_collection', name: 'Chat-Collection', version: VERSION, stand });
+}
+// Steuerung aus Actions und Kanalpunkten: {"chatcollection": {"cmd": "ziehen", "login": "anna"}}
+function srvBefehl(b) {
+  if (typeof b === 'string') b = { cmd: b };
+  if (!b || typeof b !== 'object') return;
+  const wer = String(b.login || b.user || '').trim().replace(/^@/, '').slice(0, 60);
+  if (b.cmd === 'ziehen') {
+    if (!wer) return addLog('Ziehung vom Server ohne Zuschauer, übersprungen.');
+    const login = wer.toLowerCase();
+    const [name, plattform] = login.split('@');
+    const alt = Object.hasOwn(db.users, login) ? db.users[login].name : '';
+    performDraw(login, String(b.name || alt || name).slice(0, 60), { plattform: ['youtube', 'kick'].includes(plattform) ? plattform : 'twitch' });
+  } else if (b.cmd === 'test') performDraw('test', wer.split('@')[0] || 'Test-Zuschauer', { test: true });
+  else if (b.cmd === 'entfernen') { broadcast('clear', {}); addLog('Overlay geleert.'); }
+}
+// Ziehungen als Code-Trigger melden, darauf kann eine Action reagieren
+function meldeZiehung(login, name, card, info, plattform) {
+  if (!srv.bereit) return;
+  const total = allItems().length, u = db.users[login];
+  const args = { user: name, userName: login, item: card.name, rarity: card.rarity, shiny: card.shiny, isNew: info.isNew,
+    unique: info.unique, total, draws: u.total, collection: config.game.name, chatPlattform: plattform };
+  const melde = n => srvSenden({ request: 'ExecuteCodeTrigger', id: 'trigger', triggerName: 'chatcollection_' + n, args });
+  melde('draw');
+  if (info.isNew) melde('new');
+  if (card.shiny) melde('shiny');
+  if (info.isNew && info.unique === total) melde('complete');
 }
 
 // ---------------------------------------------------------------- HTTP
@@ -566,10 +741,10 @@ function readBody(req, limit = 8 * 1024 * 1024) {
 }
 
 function publicConfig() {
-  const { botToken, ...rest } = config;
+  const { botToken, serverPassword, ...rest } = config;
   const url = f => (f && fs.existsSync(path.join(IMG_DIR, f)) ? '/bilder/' + encodeURIComponent(f) : '');
   const anim = { ...config.anim, boxUrl: url(config.anim.boxFile), boxOpenUrl: url(config.anim.boxOpenFile), fontUrl: url(config.anim.fontFile) };
-  return { ...rest, activePort: server.address()?.port || config.port, anim, animDefaults: ANIM_DEFAULTS, version: VERSION, dataDir: DATA_DIR, hasToken: !!botToken, figureUrl: config.figureFile ? '/bilder/' + encodeURIComponent(config.figureFile) : '' };
+  return { ...rest, activePort: server.address()?.port || config.port, anim, animDefaults: ANIM_DEFAULTS, version: VERSION, dataDir: DATA_DIR, hasToken: !!botToken, hasServerPassword: !!serverPassword, figureUrl: config.figureFile ? '/bilder/' + encodeURIComponent(config.figureFile) : '' };
 }
 
 function collectionSummary() {
@@ -582,6 +757,8 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   const p = url.pathname;
   try {
+    // Fremde Webseiten dürfen hier nichts auslösen
+    if (req.method === 'POST' && req.headers.origin && req.headers.origin !== 'http://' + req.headers.host) return sendJson(res, { error: 'nicht erlaubt' }, 403);
     if (req.method === 'GET' && (p === '/' || p === '/dock')) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       return res.end(asset('dock.html'));
@@ -626,7 +803,8 @@ const server = http.createServer(async (req, res) => {
       clients.add(res);
       res.write(`event: status\ndata: ${JSON.stringify(statusPayload())}\n\n`);
       broadcast('status', statusPayload());
-      req.on('close', () => { clients.delete(res); broadcast('status', statusPayload()); if (res.isGui) guiMaybeGone(); });
+      if (res.isOverlay) srvStand();
+      req.on('close', () => { clients.delete(res); broadcast('status', statusPayload()); if (res.isOverlay) srvStand(); if (res.isGui) guiMaybeGone(); });
       return;
     }
     if (req.method === 'GET' && p.startsWith('/bilder/')) {
@@ -661,6 +839,15 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST' && p === '/api/settings') {
       const body = await readBody(req, 64 * 1024);
+      let serverUrl = config.serverUrl;
+      if (typeof body.serverUrl === 'string') {
+        try { serverUrl = serverAdresse(body.serverUrl); } catch (e) { return sendJson(res, { error: e.message }, 400); }
+      }
+      const serverVorher = JSON.stringify([config.serverUrl, config.serverPassword, config.serverChat]);
+      config.serverUrl = serverUrl;
+      if (typeof body.serverPassword === 'string' && body.serverPassword) config.serverPassword = body.serverPassword;
+      if (body.clearServerPassword || !serverUrl) config.serverPassword = '';
+      if (typeof body.serverChat === 'boolean') config.serverChat = body.serverChat;
       const before = { channel: config.channel, botUser: config.botUser, botToken: config.botToken };
       if (typeof body.channel === 'string') config.channel = body.channel.trim().replace(/^#/, '').toLowerCase();
       if (body.cooldown !== undefined) config.cooldown = Math.max(0, Number(body.cooldown) || 0);
@@ -679,6 +866,9 @@ const server = http.createServer(async (req, res) => {
       if (typeof body.broadcasterNoCooldown === 'boolean') config.broadcasterNoCooldown = body.broadcasterNoCooldown;
       saveConfig();
       if (before.channel !== config.channel || before.botUser !== config.botUser || before.botToken !== config.botToken) connectChat();
+      if (serverVorher !== JSON.stringify([config.serverUrl, config.serverPassword, config.serverChat])) {
+        srv.pause = 2000; connectServer(); chatQuelle();
+      }
       addLog('Einstellungen gespeichert.');
       broadcast('config', publicConfig());
       return sendJson(res, { ok: true, config: publicConfig() });
@@ -753,6 +943,7 @@ const server = http.createServer(async (req, res) => {
       broadcast('items', {});
       addLog(`Spiel gespeichert: ${config.game.name} (${allItems().length} Gegenstände, ${config.game.tiers.length} Seltenheiten).`);
       broadcast('config', publicConfig());
+      srvStand();
       return sendJson(res, { ok: true, config: publicConfig() });
     }
     if (req.method === 'POST' && p === '/api/figure') {
@@ -852,7 +1043,9 @@ server.listen(config.port, '127.0.0.1', () => {
   console.log(`OBS-Dock: ${base}/dock`);
   console.log(`Programmfenster: ${base}/app`);
   console.log(`Daten: ${DATA_DIR}`);
-  connectChat();
+  connectServer();
+  // Mit Server kurz warten, ob der Chat von dort kommt
+  if (config.serverUrl && config.serverChat) reconnectTimer = setTimeout(chatQuelle, 4000); else connectChat();
   if (!process.env.EUMEL_NO_WINDOW) openWindow();
 });
 

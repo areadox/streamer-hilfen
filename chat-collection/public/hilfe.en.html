@@ -137,11 +137,26 @@ ul,ol{padding-left:22px;margin:6px 0}
 </ul>
 </section>
 
+<section id="server"><h2>Connecting to the Simulat-Streamer server</h2>
+<p>Optional: without a server everything works as before. With a server you also get:</p>
+<ul>
+<li>Chat replies through the server's bot account, without a token of your own.</li>
+<li>Viewers on YouTube and Kick can play too, if the server is signed in there.</li>
+<li>Draws through channel points, actions or a Stream Deck: step <i>Overlay action</i> → <i>Chat-Collection</i>.</li>
+<li>Your own actions when someone draws, using the <i>Code trigger</i>: <code>chatcollection_draw</code> (every draw), <code>chatcollection_new</code> (new item), <code>chatcollection_shiny</code> and <code>chatcollection_complete</code> (collection full). They carry <code>%user%</code>, <code>%item%</code>, <code>%rarity%</code>, <code>%unique%</code> and <code>%total%</code>.</li>
+</ul>
+<ol>
+<li>On the server, copy the address under <i>Services → My tools</i> at Chat-Collection.</li>
+<li>Paste it here under <i>Connect to server</i>, add the server's WebSocket password (if one is set) and press <b>Connect</b>.</li>
+</ol>
+<p>If the server cannot be reached, the program goes back to reading the Twitch chat itself and reconnects on its own later. So enter your <i>Twitch channel</i> as well. Draws through the server have no cooldown; set one on the reward instead.</p>
+</section>
+
 <section id="befehle"><h2>Chat commands</h2>
 <table>
 <tr><th>Command</th><th>Effect</th></tr>
 <tr><td><code>!eumel</code></td><td>Draws a collectible (the command can be changed under <i>Game</i>).</td></tr>
-<tr><td><code>!eumels</code></td><td>Shows the viewer's own collection in chat (only with a token; can be changed or turned off under <i>Game</i>).</td></tr>
+<tr><td><code>!eumels</code></td><td>Shows the viewer's own collection in chat (only with a token or server; can be changed or turned off under <i>Game</i>).</td></tr>
 </table>
 <p>The cooldown applies per viewer. You as the streamer have no cooldown (this can be turned off).</p>
 </section>

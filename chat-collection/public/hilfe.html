@@ -137,11 +137,26 @@ ul,ol{padding-left:22px;margin:6px 0}
 </ul>
 </section>
 
+<section id="server"><h2>Mit dem Simulat-Streamer-Server verbinden</h2>
+<p>Freiwillig: Ohne Server läuft alles wie gewohnt. Mit Server kommt dazu:</p>
+<ul>
+<li>Antworten im Chat über das Bot-Konto des Servers, ohne eigenes Token.</li>
+<li>Zuschauer auf YouTube und Kick spielen mit, wenn der Server dort angemeldet ist.</li>
+<li>Ziehen per Kanalpunkte, Action oder Stream Deck: Schritt <i>Overlay-Aktion</i> → <i>Chat-Collection</i>.</li>
+<li>Eigene Actions bei einer Ziehung, über den Auslöser <i>Code-Trigger</i>: <code>chatcollection_draw</code> (jede Ziehung), <code>chatcollection_new</code> (neues Item), <code>chatcollection_shiny</code> und <code>chatcollection_complete</code> (Sammlung voll). Mitgeschickt werden <code>%user%</code>, <code>%item%</code>, <code>%rarity%</code>, <code>%unique%</code> und <code>%total%</code>.</li>
+</ul>
+<ol>
+<li>Im Server unter <i>Dienste → Meine Tools</i> bei der Chat-Collection die Adresse kopieren.</li>
+<li>Hier unter <i>Server verbinden</i> einfügen, das WebSocket-Passwort des Servers dazu (falls eins gesetzt ist) und <b>Verbinden</b> drücken.</li>
+</ol>
+<p>Ist der Server nicht erreichbar, liest das Programm den Twitch-Chat wieder selbst mit und verbindet sich später von allein neu. Trage deshalb auch den <i>Twitch-Kanal</i> ein. Ziehungen über den Server kennen keinen Cooldown, den stellst du bei der Belohnung ein.</p>
+</section>
+
 <section id="befehle"><h2>Chat-Befehle</h2>
 <table>
 <tr><th>Befehl</th><th>Wirkung</th></tr>
 <tr><td><code>!eumel</code></td><td>Zieht ein Sammelitem (Befehl unter <i>Spiel</i> änderbar).</td></tr>
-<tr><td><code>!eumels</code></td><td>Zeigt die eigene Sammlung im Chat (nur mit Token; unter <i>Spiel</i> änderbar oder abschaltbar).</td></tr>
+<tr><td><code>!eumels</code></td><td>Zeigt die eigene Sammlung im Chat (nur mit Token oder Server; unter <i>Spiel</i> änderbar oder abschaltbar).</td></tr>
 </table>
 <p>Cooldown gilt pro Zuschauer. Du als Streamer hast keinen Cooldown (abschaltbar).</p>
 </section>

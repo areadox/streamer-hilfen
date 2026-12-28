@@ -90,6 +90,7 @@ body.app #log{max-height:320px}
 
 <div class="top">
   <div class="row" id="chatStatus"><span><span class="dot"></span><span id="chatText">…</span></span></div>
+  <div class="row" id="srvStatus" style="display:none"><span><span class="dot"></span><span id="srvText">…</span></span></div>
   <div class="row" id="ovStatus"><span><span class="dot"></span><span id="ovText">…</span></span></div>
   <div class="row"><button class="main" id="testBtn">🎁 Test-Ziehung</button><select id="testTier" title="Seltenheit für die Test-Ziehung"></select></div>
   <div class="row" id="dockHelp"><a class="helpBtn" style="flex:1;text-align:center" href="/hilfe?von=/dock">❓ Hilfe</a></div>
@@ -190,6 +191,17 @@ body.app #log{max-height:320px}
     <div class="field"><span>OAuth-Token <span id="tokState" class="muted"></span></span><input type="password" id="botToken" placeholder="oauth:…" autocomplete="off"></div>
     <div class="row"><label for="chatReplies">Antworten aktiv</label><input type="checkbox" id="chatReplies"></div>
     <div class="row"><button id="saveBot">Speichern</button><button id="clearTok">Token löschen</button></div>
+  </div>
+</details>
+
+<details id="srvDetails">
+  <summary><h2>Server verbinden (optional)</h2></summary>
+  <div class="box">
+    <div class="hint">Verbindet das Programm mit deinem Simulat-Streamer-Server: Antworten im Chat ohne Token, auch YouTube und Kick spielen mit, Ziehen per Kanalpunkte. Ohne Server läuft alles wie gewohnt.</div>
+    <div class="field"><span>Adresse (steht im Server unter Dienste → Meine Tools)</span><input type="text" id="srvUrl" placeholder="ws://192.168.0.10:8080/u/name" autocomplete="off"></div>
+    <div class="field"><span>WebSocket-Passwort <span id="srvPwState" class="muted"></span></span><input type="password" id="srvPw" placeholder="leer = kein Passwort" autocomplete="off"></div>
+    <div class="row"><label for="srvChat">Chat über den Server</label><input type="checkbox" id="srvChat"></div>
+    <div class="row"><button id="saveSrv">Verbinden</button><button id="clearSrv">Trennen</button></div>
   </div>
 </details>
 
@@ -301,6 +313,8 @@ function fillConfig(c) {
   $('portNote').style.display = c.port !== c.activePort ? 'flex' : 'none';
   $('botUser').value = c.botUser || '';
   $('chatReplies').checked = !!c.chatReplies;
+  if (document.activeElement?.closest('#srvDetails') == null) { $('srvUrl').value = c.serverUrl || ''; $('srvChat').checked = c.serverChat !== false; }
+  $('srvPwState').textContent = c.hasServerPassword ? '(gespeichert)' : '(keins)';
   $('ver').textContent = 'Version ' + (c.version || '');
   $('dataDir').textContent = c.dataDir || '';
   $('tokState').textContent = c.hasToken ? '(gespeichert)' : '(keins)';
@@ -310,6 +324,9 @@ function setStatus(s) {
   const ok = /^verbunden/.test(s.chat), bad = /fehlgeschlagen|kein Kanal/.test(s.chat);
   $('chatStatus').className = 'row ' + (ok ? 'ok' : bad ? 'bad' : 'warn');
   $('chatText').textContent = 'Chat: ' + s.chat + (ok ? (s.canReply ? ' · antwortet' : ' · nur lesen') : '');
+  $('srvStatus').style.display = s.server === 'aus' ? 'none' : 'flex';
+  $('srvStatus').className = 'row ' + (s.serverOk ? 'ok' : 'warn');
+  $('srvText').textContent = 'Server: ' + s.server;
   $('ovStatus').className = 'row ' + (s.overlays > 0 ? 'ok' : 'warn');
   $('ovText').textContent = s.overlays > 0 ? `Overlay aktiv (${s.overlays})` + (s.overlays > 1 ? ' · mehrere offen!' : '') : 'Overlay nicht geöffnet';
   if (!s.channel) $('setDetails').open = true;
@@ -574,6 +591,13 @@ $('saveBot').onclick = async () => {
   const r = await api('/api/settings', { botUser: $('botUser').value, botToken: $('botToken').value, chatReplies: $('chatReplies').checked });
   $('botToken').value = ''; fillConfig(r.config);
 };
+$('saveSrv').onclick = async () => {
+  try {
+    const r = await api('/api/settings', { serverUrl: $('srvUrl').value, serverPassword: $('srvPw').value, serverChat: $('srvChat').checked });
+    $('srvPw').value = ''; document.activeElement?.blur(); fillConfig(r.config);
+  } catch (e) { alert(e.message); }
+};
+$('clearSrv').onclick = async () => { const r = await api('/api/settings', { serverUrl: '' }); document.activeElement?.blur(); fillConfig(r.config); };
 $('clearTok').onclick = async () => { const r = await api('/api/settings', { clearToken: true }); fillConfig(r.config); };
 
 (async () => {
