@@ -23,7 +23,7 @@ The ready-made downloads are under [Releases](https://github.com/areadox/streame
 - Animation with a chest (built-in or your own animation as WebM/GIF/PNG), effects, fade-out style, position and size
 - Fonts, sizes and colours for all texts; texts adapt automatically
 - Optional replies in chat via a bot account or your own account
-- Optionally connected to the [Simulat-Streamer server](https://github.com/areadox/simulat-streamer): replies without a token, YouTube and Kick can play too, draws through channel points, your own actions on draws
+- Optionally connected to the [Simulat-Streamer server](https://github.com/areadox/simulat-streamer): replies without a token, YouTube and Kick can play too, draws through channel points, your own actions on draws, change the settings on the server under *Services → Chat-Collection* (0.0.14 and later)
 - Dock for OBS with test draw, status, removing the card and reloading the overlay
 - Built-in help with search (button "❓ Help")
 - Reads the chat without a login; no Streamer.bot or StreamElements needed

@@ -238,6 +238,7 @@
     'Programm wird beendet.': 'Program is closing.',
     'Programm wird neu gestartet.': 'Program is restarting.',
     'Einstellungen gespeichert.': 'Settings saved.',
+    'Einstellungen vom Server übernommen.': 'Settings taken over from the server.',
     'Port {} gespeichert, wird nach dem Neustart verwendet.': 'Port {} saved, it will be used after the restart.',
     'Mit #{} verbunden (Antworten im Chat aktiv).': 'Connected to #{} (replies in chat active).',
     'Mit #{} verbunden (nur lesen).': 'Connected to #{} (read only).',
