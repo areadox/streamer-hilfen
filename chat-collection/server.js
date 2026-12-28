@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-const VERSION = '0.0.12';
+const VERSION = '0.0.13';
 process.title = 'Chat Collection';
 
 // ---------------------------------------------------------------- Pfade
