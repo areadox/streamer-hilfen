@@ -23,7 +23,7 @@ Die fertigen Downloads stehen unter [Releases](https://github.com/areadox/stream
 - Animation mit Truhe (eingebaut oder selbst animiert als WebM/GIF/PNG), Effekten, Ausblend-Stil, Position und Größe
 - Schriften, Größen und Farben für alle Texte, Texte passen sich automatisch an
 - Optional Antworten im Chat über ein Bot- oder eigenes Konto
-- Auf Wunsch mit dem [Simulat-Streamer-Server](https://github.com/areadox/simulat-streamer) verbunden: Antworten ohne Token, YouTube und Kick spielen mit, Ziehen per Kanalpunkte, eigene Actions bei Ziehungen
+- Auf Wunsch mit dem [Simulat-Streamer-Server](https://github.com/areadox/simulat-streamer) verbunden: Antworten ohne Token, YouTube und Kick spielen mit, Ziehen per Kanalpunkte, eigene Actions bei Ziehungen, Einstellungen auf dem Server unter *Dienste → Chat-Collection* ändern (ab 0.0.14)
 - Dock für OBS mit Test-Ziehung, Status, Karte entfernen und Overlay neu laden
 - Eingebaute Hilfe mit Suche (Knopf „❓ Hilfe“)
 - Liest den Chat ohne Anmeldung mit, kein Streamer.bot oder StreamElements nötig

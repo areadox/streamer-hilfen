@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-const VERSION = '0.0.13';
+const VERSION = '0.0.14';
 process.title = 'Chat Collection';
 
 // ---------------------------------------------------------------- Pfade
@@ -365,6 +365,7 @@ function gameChanged(msg) {
 // ---------------------------------------------------------------- Live-Verbindungen (Server-Sent Events)
 const clients = new Set();
 function broadcast(type, data) {
+  if (type === 'config') srvEinstellungen();
   const msg = `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`;
   for (const res of clients) res.write(msg);
 }
@@ -661,6 +662,7 @@ function srvNachricht(sock, d) {
       addLog('Mit dem Server verbunden.');
       if (config.serverChat && kanal && config.channel && kanal !== config.channel) addLog(`Achtung: Der Server gehört zu #${kanal}, hier ist #${config.channel} eingestellt.`);
       srvStand();
+      srvEinstellungen();
     }
     if (neu || war !== srv.twitch) chatQuelle();
     return;
@@ -668,6 +670,7 @@ function srvNachricht(sock, d) {
   if (d.id === 'chat' && d.status === 'error') return addLog('Der Server konnte die Antwort nicht in den Chat schreiben: ' + (d.error || ''));
   if (!d.event || !srv.bereit) return;
   const { source, type } = d.event, data = d.data || {};
+  if (source === 'Tools' && type === 'EinstellungenAendern') return srvAendern(data);
   if (source === 'General' && type === 'Custom') return srvBefehl(data.chatcollection);
   if (config.serverChat && SERVER_CHAT[source] && SERVER_CHAT[source].includes(type)) {
     if (source === 'Twitch' && !srv.twitch) return;
@@ -697,6 +700,123 @@ function srvStand() {
   srv.stand = stand;
   srvSenden({ request: 'ToolAnmelden', id: 'tool', tool: 'chat_collection', name: 'Chat-Collection', version: VERSION, stand });
 }
+// Einstellungen, die man auf dem Server im Reiter des Programms ändern kann. Nur was hier steht, geht zum
+// Server, und nur das nimmt das Programm von dort an. Tokens, Port, Dateien und die Verbindung zum Server
+// bleiben im Programm, ebenso die Items: Bilder und die Sammlungen der Zuschauer hängen an ihren Namen.
+// Jede Zeile: [Pfad in config, Art, deutsch, englisch, weitere Angaben]
+function einstellungsGruppen() {
+  const text = (de, en) => ({ de, en });
+  const hilfe = (de, en) => ({ hilfe: text(de, en) });
+  const sek = { einheit: 's' }, ms = { einheit: 'ms', min: 0, max: 5000, schritt: 1 }, proz = { einheit: '%' };
+  const auswahl = l => ({ optionen: l.map(([id, de, en]) => ({ id, name: text(de, en) })) });
+  const stufen = config.game.tiers.flatMap((t, i) => [
+    [`game.tiers.${i}.name`, 'text', `Seltenheit ${i + 1}: Name`, `Rarity ${i + 1}: name`],
+    [`game.tiers.${i}.weight`, 'zahl', `Seltenheit ${i + 1}: Gewicht`, `Rarity ${i + 1}: weight`, { min: 0, ...hilfe(`Items: ${t.items.length}`, `Items: ${t.items.length}`) }],
+    [`game.tiers.${i}.color`, 'farbe', `Seltenheit ${i + 1}: Farbe`, `Rarity ${i + 1}: color`],
+  ]);
+  const schrift = [['intro', 'Text über der Box', 'Text above the box', 'introColor'], [null, 'Zuschauername darin', 'Viewer name in it', 'introUserColor'], ['rarity', 'Seltenheit', 'Rarity', null],
+    ['name', 'Name des Items', 'Item name', 'nameColor'], ['viewer', 'Zuschauer auf der Karte', 'Viewer on the card', 'viewerColor'], ['new', 'Neu-Hinweis', '“New” label', null], ['shiny', 'Shiny-Hinweis', 'Shiny label', null]].flatMap(([groesse, de, en, farbe]) => [
+    ...(groesse ? [[`anim.${groesse}Size`, 'zahl', `${de}: Größe`, `${en}: size`, { min: 6, max: 200, einheit: 'px' }]] : []),
+    ...(farbe ? [[`anim.${farbe}`, 'farbe', `${de}: Farbe`, `${en}: color`]] : []),
+  ]);
+  const gruppen = [
+    ['Allgemein', 'General', [
+      ['channel', 'text', 'Twitch-Kanal', 'Twitch channel'],
+      ['cooldown', 'zahl', 'Cooldown pro Zuschauer', 'Cooldown per viewer', { min: 0, einheit: 'min' }],
+      ['broadcasterNoCooldown', 'schalter', 'Streamer ohne Cooldown', 'No cooldown for the streamer'],
+      ['duration', 'zahl', 'Anzeigedauer der Karte', 'How long the card is shown', { min: 2, ...sek }],
+      ['sound', 'schalter', 'Töne im Overlay', 'Sounds in the overlay'],
+      ['volume', 'zahl', 'Lautstärke', 'Volume', { min: 0, max: 100, ...proz }],
+      ['chatReplies', 'schalter', 'Im Chat antworten', 'Reply in chat'],
+      ['botToken', 'geheim', 'OAuth-Token für Antworten ohne Server', 'OAuth token for replies without the server', { gesetzt: !!config.botToken }],
+    ]],
+    ['Spiel', 'Game', [
+      ['game.name', 'text', 'Name des Spiels', 'Name of the game'],
+      ['game.itemWord', 'text', 'Ein Gegenstand heißt', 'An item is called'],
+      ['game.trigger', 'text', 'Chat-Befehl zum Ziehen', 'Chat command for drawing'],
+      ['game.collectionTrigger', 'text', 'Chat-Befehl für die Sammlung', 'Chat command for the collection', hilfe('leer = aus', 'empty = off')],
+      ['game.symbol', 'text', 'Symbol ohne Bild', 'Symbol without image'],
+      ['game.shinyChance', 'zahl', 'Shiny-Chance', 'Shiny chance', { min: 0, max: 100, ...proz }],
+      ['game.shinyLabel', 'text', 'Bezeichnung für Shiny', 'Name for shiny'],
+      ['game.newLabel', 'text', 'Hinweis bei neuem Gegenstand', 'Label for a new item', hilfe('leer = aus', 'empty = off')],
+      ['game.accent', 'farbe', 'Farbe der Box und Karte', 'Color of the box and card'],
+      ['game.textColor', 'farbe', 'Schriftfarbe', 'Text color'],
+    ]],
+    ['Seltenheiten', 'Rarities', stufen, 'Gewicht = wie oft diese Stufe gezogen wird, im Verhältnis zu den anderen. Neue Stufen, Items und Bilder legst du im Programm an.', 'Weight = how often this tier is drawn in relation to the others. New tiers, items and images are added in the program.'],
+    ['Chat-Antworten', 'Chat replies', [
+      ['game.texts.drawn', 'text', 'Nach dem Ziehen', 'After drawing'], ['game.texts.newItem', 'text', 'Zusatz, wenn neu', 'Addition if new'], ['game.texts.cooldown', 'text', 'Cooldown', 'Cooldown'],
+      ['game.texts.collection', 'text', 'Sammlung', 'Collection'], ['game.texts.empty', 'text', 'Sammlung leer', 'Collection empty'],
+    ], 'Platzhalter: {user} {item} {rarity} {shiny} {unique} {total} {minutes} {draws} {shinies} {word} {trigger} {shinyLabel}', 'Placeholders: {user} {item} {rarity} {shiny} {unique} {total} {minutes} {draws} {shinies} {word} {trigger} {shinyLabel}'],
+    ['Animation', 'Animation', [
+      ['anim.box', 'auswahl', 'Box', 'Box', auswahl([['truhe', 'Truhe (eingebaut)', 'Chest (built-in)'], ['bild', 'Eigene Truhe (Bild oder Video)', 'Your own chest (image or video)'], ['keine', 'Keine Box (nur Karte)', 'No box (card only)']])],
+      ['anim.introText', 'text', 'Text über der Box', 'Text above the box', hilfe('{user} = Zuschauer, leer = kein Text', '{user} = viewer, empty = no text')],
+      ['anim.scale', 'zahl', 'Größe', 'Size', { min: 20, max: 300, ...proz }],
+      ['anim.posX', 'zahl', 'Position waagerecht', 'Horizontal position', { min: 0, max: 100, ...proz }],
+      ['anim.posY', 'zahl', 'Position senkrecht', 'Vertical position', { min: 0, max: 100, ...proz }],
+      ['anim.dropMs', 'zahl', 'Einflug der Box', 'Box fly-in', ms],
+      ['anim.shakeSec', 'zahl', 'Rütteln', 'Shaking', { min: 0, max: 10, ...sek }],
+      ['anim.revealAt', 'zahl', 'Eigene Truhe: Karte erscheint nach', 'Your own chest: card appears after', { min: 0, max: 30, ...sek, ...hilfe('0 = am Ende vom Öffnen-Clip', '0 = at the end of the opening clip') }],
+      ['anim.shakeCustom', 'schalter', 'Eigene Truhe zusätzlich rütteln', 'Shake your own chest additionally'],
+      ['anim.boxSound', 'schalter', 'Ton aus den Videos', 'Sound from the videos'],
+      ['anim.confetti', 'zahl', 'Konfetti', 'Confetti', { min: 0, max: 300, ...proz }],
+      ['anim.exitStyle', 'auswahl', 'Abgang der Karte', 'Card exit', auswahl([['fade', 'Ausblenden', 'Fade out'], ['up', 'Nach oben', 'Upwards'], ['down', 'Nach unten', 'Downwards'], ['left', 'Nach links', 'To the left'], ['right', 'Nach rechts', 'To the right'], ['shrink', 'Schrumpfen', 'Shrink'], ['spin', 'Wegdrehen', 'Spin away']])],
+      ['anim.exitMs', 'zahl', 'Dauer des Abgangs', 'Exit duration', ms],
+      ['anim.gapMs', 'zahl', 'Pause zwischen Ziehungen', 'Pause between draws', { ...ms, max: 10000 }],
+      ...[['cardBg', 'Kartenhintergrund anzeigen', 'Show card background'], ['rarityScaling', 'Seltene Stufen länger und größer', 'Rare tiers longer and larger'], ['roulette', 'Farbwechsel beim Rütteln', 'Color change while shaking'],
+        ['flash', 'Lichtblitz', 'Flash of light'], ['rays', 'Lichtstrahlen', 'Light rays'], ['ring', 'Druckwelle', 'Shock wave'], ['screenShake', 'Bild wackelt (sehr selten)', 'Screen shakes (very rare)'],
+        ['sparkle', 'Glitzer (selten und Shiny)', 'Sparkle (rare and shiny)'], ['flip', 'Karte umdrehen', 'Flip card'], ['float', 'Karte schwebt', 'Card floats']].map(([k, de, en]) => [`anim.${k}`, 'schalter', de, en]),
+    ]],
+    ['Schriften', 'Fonts', [
+      ['anim.fontFamily', 'text', 'Schriftart', 'Font', hilfe('Muss auf dem PC mit OBS installiert sein. Eine eigene Schriftdatei hat Vorrang.', 'Must be installed on the PC running OBS. Your own font file takes precedence.')],
+      ['anim.fontBold', 'schalter', 'Alles fett', 'Everything bold'],
+      ['anim.rarityUpper', 'schalter', 'Seltenheit in Großbuchstaben', 'Rarity in capitals'],
+      ['anim.textShadow', 'auswahl', 'Schatten/Kontur', 'Shadow/outline', auswahl([['0', 'aus', 'off'], ['1', 'leicht', 'light'], ['2', 'normal', 'normal'], ['3', 'stark', 'strong']])],
+      ...schrift,
+    ]],
+  ];
+  return gruppen.map(([de, en, felder, hDe, hEn]) => ({ titel: text(de, en), ...(hDe ? hilfe(hDe, hEn) : {}),
+    felder: felder.map(([id, art, nDe, nEn, extra]) => {
+      const wert = art === 'geheim' ? null : pfad(config, id);
+      return { id, art, name: text(nDe, nEn), wert: art === 'auswahl' ? String(wert) : wert, ...extra };
+    }) }));
+}
+const pfad = (o, id) => id.split('.').reduce((x, k) => x?.[k], o);
+
+function srvEinstellungen(antwort) {
+  if (srv.bereit) srvSenden({ request: 'ToolEinstellungen', id: 'einstellungen', aenderbar: true, gruppen: einstellungsGruppen(), ...antwort });
+}
+function srvAendern({ nr, werte }) {
+  if (!werte || typeof werte !== 'object') return;
+  try {
+    const felder = new Map(einstellungsGruppen().flatMap(g => g.felder).map(f => [f.id, f]));
+    const neu = structuredClone({ ...config });
+    for (const [id, w] of Object.entries(werte)) {
+      const f = felder.get(id), typ = f && ({ zahl: 'number', schalter: 'boolean' }[f.art] || 'string');
+      if (!f || f.art === 'geheim' || typeof w !== typ) throw new Error(`Ungültige Einstellung: ${id}`);
+      const k = id.split('.'), letzter = k.pop(), ziel = k.reduce((x, y) => x[y], neu);
+      ziel[letzter] = typeof ziel[letzter] === 'number' ? Number(w) : w;
+    }
+    // dieselben Grenzen wie im Programm
+    neu.channel = neu.channel.trim().replace(/^#/, '').toLowerCase();
+    neu.cooldown = Math.max(0, neu.cooldown || 0);
+    neu.duration = Math.max(2, neu.duration || 8);
+    neu.volume = Math.min(100, Math.max(0, neu.volume || 0));
+    if (!neu.game.tiers.some(t => t.items.length && t.weight > 0)) throw new Error('Mindestens eine Seltenheit braucht Gewicht und Items.');
+    neu.game = cleanGame(neu.game);
+    neu.anim = cleanAnim(neu.anim);
+    const kanal = config.channel;
+    config = neu;
+    saveConfig();
+    if (kanal !== config.channel) connectChat();
+  } catch (e) { return srvEinstellungen({ antwort: nr, fehler: e.message }); }
+  // zuerst die Antwort, broadcast meldet danach denselben Stand noch einmal
+  srvEinstellungen({ antwort: nr });
+  addLog('Einstellungen vom Server übernommen.');
+  broadcast('config', publicConfig());
+  broadcast('items', {});
+  srvStand();
+}
+
 // Steuerung aus Actions und Kanalpunkten: {"chatcollection": {"cmd": "ziehen", "login": "anna"}}
 function srvBefehl(b) {
   if (typeof b === 'string') b = { cmd: b };
